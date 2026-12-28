@@ -1,0 +1,120 @@
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
+import { AuthProvider } from './shared/AuthContext';
+import { Footer, Header, ProtectedRoute } from './shared/ui';
+
+// Member 1: Accounts, Authentication, Profile, Notifications & Admin
+import LoginPage from './member1/LoginPage';
+import RegisterPage from './member1/RegisterPage';
+import ProfilePage from './member1/ProfilePage';
+import AdminDashboardPage from './member1/AdminDashboardPage';
+
+// Member 2: Home, Search, Listings, Details, Saved & 3D/360° Capture Spec
+import HomePage from './member2/HomePage';
+import SearchResultsPage from './member2/SearchResultsPage';
+import AddEditPropertyPage from './member2/AddEditPropertyPage';
+import PropertyDetailsPage from './member2/PropertyDetailsPage';
+import MyListingsPage from './member2/MyListingsPage';
+import SavedPropertiesPage from './member2/SavedPropertiesPage';
+
+function AppContent() {
+  const { pathname } = useLocation();
+
+  return (
+    <div className={`flex min-h-svh flex-col bg-paper text-espresso ${pathname === '/' ? 'home-route' : ''}`}>
+      <Header />
+      <main className="flex-1">
+        <Routes>
+          {/* Public marketplace */}
+          <Route path="/" element={<HomePage />} />
+          <Route path="/properties" element={<SearchResultsPage />} />
+          <Route path="/properties/:id" element={<PropertyDetailsPage />} />
+
+          {/* Member 1 */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute roles={['admin']}>
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Member 2: any logged-in user can upload & manage their own houses */}
+          <Route
+            path="/properties/new"
+            element={
+              <ProtectedRoute>
+                <AddEditPropertyPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/properties/:id/edit"
+            element={
+              <ProtectedRoute>
+                <AddEditPropertyPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-listings"
+            element={
+              <ProtectedRoute>
+                <MyListingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/saved"
+            element={
+              <ProtectedRoute>
+                <SavedPropertiesPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="*"
+            element={
+              <div className="mx-auto max-w-2xl px-6 py-24">
+                <div className="bg-paper-soft p-10">
+                  <h2 className="text-3xl font-semibold text-espresso">Page not found</h2>
+                  <p className="mt-3 text-base text-walnut">
+                    We could not find the page you requested.
+                  </p>
+                  <Link
+                    to="/"
+                    className="mt-6 inline-flex h-11 items-center bg-olive px-5 text-[15px] font-medium text-paper"
+                  >
+                    Go to home
+                  </Link>
+                </div>
+              </div>
+            }
+          />
+        </Routes>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <AppContent />
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
