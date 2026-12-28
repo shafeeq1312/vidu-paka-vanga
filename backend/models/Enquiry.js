@@ -150,6 +150,6 @@ const enquirySchema = new mongoose.Schema(
   }
 );
 
-const Enquiry = mongoose.model('Enquiry', enquirySchema);
+const Enquiry = mongoose.model('Member4Enquiry', enquirySchema, 'member4_enquiries');
 
 export default Enquiry;

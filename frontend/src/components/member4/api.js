@@ -111,16 +111,16 @@ export const api = {
     }),
 
   // Notifications
-  getNotifications: (user) => request('/api/notifications', { user }),
+  getNotifications: (user) => request('/api/member4/notifications', { user }),
 
   markNotificationRead: (id, user) =>
-    request(`/api/notifications/${encodeURIComponent(id)}/read`, {
+    request(`/api/member4/notifications/${encodeURIComponent(id)}/read`, {
       method: 'PATCH',
       user,
     }),
 
   markAllNotificationsRead: (user) =>
-    request('/api/notifications/read-all', {
+    request('/api/member4/notifications/read-all', {
       method: 'PATCH',
       user,
     }),
