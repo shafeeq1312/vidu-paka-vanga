@@ -48,6 +48,10 @@ const notificationSchema = new mongoose.Schema(
   }
 );
 
-const Notification = mongoose.model('Notification', notificationSchema);
+const Notification = mongoose.model(
+  'Member4Notification',
+  notificationSchema,
+  'member4_notifications'
+);
 
 export default Notification;

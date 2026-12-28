@@ -11,8 +11,8 @@ dist/
 build/
 
 # Runtime uploads
-uploads/
-backend/uploads/
+backend/uploads/*
+!backend/uploads/.gitkeep
 
 # Local tooling / scratch
 .taste-skill/
