@@ -1,5 +1,5 @@
-import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
-import { AuthProvider } from './shared/AuthContext';
+import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './shared/AuthContext';
 import { Footer, Header, ProtectedRoute } from './shared/ui';
 
 // Member 1: Accounts, Authentication, Profile, Notifications & Admin
@@ -16,8 +16,14 @@ import PropertyDetailsPage from './member2/PropertyDetailsPage';
 import MyListingsPage from './member2/MyListingsPage';
 import SavedPropertiesPage from './member2/SavedPropertiesPage';
 
+// Member 3 & 4: Maps, 360°/3D Tours, AI Interior Design Studio & Enquiries
+import { Member3Module } from './components/member3';
+import { Member4Module } from './components/member4';
+
 function AppContent() {
   const { pathname } = useLocation();
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <div className={`flex min-h-svh flex-col bg-paper text-espresso ${pathname === '/' ? 'home-route' : ''}`}>
@@ -28,6 +34,31 @@ function AppContent() {
           <Route path="/" element={<HomePage />} />
           <Route path="/properties" element={<SearchResultsPage />} />
           <Route path="/properties/:id" element={<PropertyDetailsPage />} />
+
+          {/* Member 3 & Member 4 */}
+          <Route
+            path="/explore"
+            element={
+              <div className="mx-auto max-w-[1280px] px-4 py-8">
+                <Member3Module
+                  onEnquireProperty={() => navigate('/enquiries')}
+                  onDesignProperty={() => navigate('/studio')}
+                />
+              </div>
+            }
+          />
+          <Route
+            path="/studio"
+            element={<Member4Module user={user} initialTab="studio" showNavbar={true} />}
+          />
+          <Route
+            path="/designs"
+            element={<Member4Module user={user} initialTab="designs" showNavbar={true} />}
+          />
+          <Route
+            path="/enquiries"
+            element={<Member4Module user={user} initialTab="enquiries" showNavbar={true} />}
+          />
 
           {/* Member 1 */}
           <Route path="/login" element={<LoginPage />} />

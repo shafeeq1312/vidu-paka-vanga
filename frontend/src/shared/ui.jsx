@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, Building2, CheckCircle2, Heart, Home, Info, LogOut, Menu, Plus, Search, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, Building2, CheckCircle2, Compass, Heart, Home, Info, LogOut, Menu, Plus, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { useAuth } from './AuthContext';
 
 export function Loading({ label = 'Loading' }) {
@@ -127,6 +127,12 @@ export function Header() {
           </NavLink>
           <NavLink to="/properties" className={navCls}>
             <Search size={14} /> Homes
+          </NavLink>
+          <NavLink to="/explore" className={navCls}>
+            <Compass size={14} /> 360° &amp; Maps
+          </NavLink>
+          <NavLink to="/studio" className={navCls}>
+            <Sparkles size={14} /> AI Studio
           </NavLink>
           {user && (
             <NavLink to="/saved" className={navCls}>
