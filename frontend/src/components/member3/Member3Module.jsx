@@ -143,11 +143,11 @@ export default function Member3Module({
   }, [loadDistrictProperties]);
 
   const applyDetectedLocation = async (detectedDistrict, detectedLocality, sourceLabel, auto) => {
-    setSearchQuery(
+    const label =
       detectedLocality && detectedLocality.toLowerCase() !== detectedDistrict.toLowerCase()
         ? `${detectedLocality}, ${detectedDistrict}`
-        : detectedDistrict
-    );
+        : detectedDistrict;
+    setSearchQuery(label);
     setListingType('all');
     setSelectedDistrict(detectedDistrict);
 
@@ -165,7 +165,7 @@ export default function Member3Module({
     setActiveSection('listings');
     if (!auto) {
       notify(
-        `Showing Rent & Sale homes near ${detectedLocality ? `${detectedLocality}, ` : ''}${detectedDistrict} (${sourceLabel}).`,
+        `Showing Rent & Sale homes near ${label} (${sourceLabel}).`,
         'success'
       );
       scrollToResults();
@@ -181,7 +181,7 @@ export default function Member3Module({
             ipRes.district || 'Chennai',
             ipRes.locality || '',
             reason === 'denied'
-              ? 'approximate network location — allow Location in browser bar for exact GPS'
+              ? 'network location — allow Location in browser & Windows Settings for exact GPS'
               : 'network location',
             auto
           );
@@ -209,16 +209,16 @@ export default function Member3Module({
             const { latitude, longitude } = pos.coords;
             const [res, nearRes] = await Promise.all([
               member3Api.reverseGeocode(latitude, longitude),
-              member3Api.searchNearbyPropertiesByCoords(latitude, longitude, 35, 'all').catch(() => null),
+              member3Api.searchNearbyPropertiesByCoords(latitude, longitude, 40, 'all').catch(() => null),
             ]);
             const detectedDistrict = res?.district || nearRes?.data?.[0]?.district || 'Dindigul';
             const detectedLocality = res?.locality || '';
-
-            setSearchQuery(
+            const label =
               detectedLocality && detectedLocality.toLowerCase() !== detectedDistrict.toLowerCase()
                 ? `${detectedLocality}, ${detectedDistrict}`
-                : detectedDistrict
-            );
+                : detectedDistrict;
+
+            setSearchQuery(label);
             setListingType('all');
             if (nearRes?.data?.length > 0) {
               skipNextDistrictLoadRef.current = true;
@@ -227,9 +227,10 @@ export default function Member3Module({
             setSelectedDistrict(detectedDistrict);
             setSelectedArea('');
             setActiveSection('listings');
+
             if (!auto) {
               notify(
-                `Showing nearest Rent & Sale homes to your laptop's live location (${detectedLocality ? `${detectedLocality}, ` : ''}${detectedDistrict}).`,
+                `Showing nearest Rent & Sale homes to your live location (${label}).`,
                 'success'
               );
               scrollToResults();
@@ -455,7 +456,7 @@ export default function Member3Module({
                 type="text"
                 className="input"
                 style={{ border: 'none', background: '#faf7f2' }}
-                placeholder="Search Dindigul, Palani, Anna Nagar, RS Puram, Ooty..."
+                placeholder="Search Dindigul, Chennai..."
                 value={searchQuery}
                 onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
                 onChange={(e) => setSearchQuery(e.target.value)}

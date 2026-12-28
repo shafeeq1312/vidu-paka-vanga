@@ -66,6 +66,13 @@ export const api = {
       isFormData: true,
     }),
 
+  saveDesign: (payload, user) =>
+    request('/api/ai/designs', {
+      method: 'POST',
+      body: payload,
+      user,
+    }),
+
   getDesigns: (user) => request('/api/ai/designs', { user }),
 
   deleteDesign: (id, user) =>

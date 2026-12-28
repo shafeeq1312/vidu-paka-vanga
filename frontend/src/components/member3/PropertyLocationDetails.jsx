@@ -3,17 +3,81 @@ import {
   ArrowLeft,
   Bath,
   BedDouble,
+  Building2,
   Car,
   CheckCircle2,
+  Clock,
+  Droplets,
+  Mail,
   MapPin,
   Maximize,
   MessageSquare,
+  Phone,
+  ShieldCheck,
   Sparkles,
+  User,
+  Zap,
 } from 'lucide-react';
 import PropertyMap from './PropertyMap.jsx';
 import NearbyPlacesPanel from './NearbyPlacesPanel.jsx';
 import PanoramaViewer from './PanoramaViewer.jsx';
 import Model3DViewer from './Model3DViewer.jsx';
+
+const OWNER_PROFILES = [
+  { name: 'Priya Menon', phone: '+91 98421 45610', email: 'priya.menon@estate360.demo' },
+  { name: 'Karthik Sundaram', phone: '+91 94431 78234', email: 'karthik.s@estate360.demo' },
+  { name: 'Meenakshi Raman', phone: '+91 97890 33120', email: 'meenakshi.r@estate360.demo' },
+  { name: 'Senthil Kumar', phone: '+91 98940 61290', email: 'senthil.k@estate360.demo' },
+];
+
+function buildHouseSpecs(property) {
+  const idStr = String(property?.id || property?.name || 'home');
+  let seed = 0;
+  for (let i = 0; i < idStr.length; i++) {
+    seed = (seed * 31 + idStr.charCodeAt(i)) >>> 0;
+  }
+
+  const waterOptions = [
+    '24x7 Borewell + Municipal Water (2,000L Tank)',
+    'Corporation Water + Deep Borewell Backup',
+    '24x7 Overhead Tank + RO-Ready Line',
+  ];
+  const powerOptions =
+    property?.bedrooms >= 3 || property?.listingType === 'sale'
+      ? [
+          '3-Phase TNEB Connection + Inverter Backup',
+          '3-Phase EB + Solar & DG Power Backup',
+        ]
+      : [
+          'Single-Phase TNEB + Full Inverter Backup',
+          '3-Phase TNEB Connection + Power Backup',
+        ];
+
+  const floorLabel =
+    property?.architectureStyle === 'modern-apartment'
+      ? `${(seed % 3) + 1}nd Floor (Lift & Staircase)`
+      : 'Ground + 1st Floor (Independent)';
+
+  const owner = OWNER_PROFILES[seed % OWNER_PROFILES.length];
+
+  return {
+    waterSupply: property?.waterSupply || waterOptions[seed % waterOptions.length],
+    electricity: property?.electricity || powerOptions[seed % powerOptions.length],
+    floorInfo: property?.floorInfo || floorLabel,
+    ageStatus:
+      seed % 2 === 0
+        ? 'Newly Built · Ready to Move'
+        : `${(seed % 3) + 1} Years Old · Ready to Move`,
+    legalOrTerms:
+      property?.listingType === 'rent'
+        ? `Deposit: ${(seed % 3) + 4} Months · Family / Professionals`
+        : 'Freehold · Clear Patta & DTCP Approved',
+    ownerName: property?.ownerName || owner.name,
+    ownerPhone: property?.ownerPhone || owner.phone,
+    ownerEmail: property?.ownerEmail || owner.email,
+    visitingHours: '9:30 AM – 6:30 PM (All Days)',
+  };
+}
 
 export default function PropertyLocationDetails({
   property,
@@ -36,14 +100,12 @@ export default function PropertyLocationDetails({
   statusMsg,
 }) {
   const detailsTopRef = useRef(null);
-  const overviewRef = useRef(null);
-  const panoRef = useRef(null);
-  const model3dRef = useRef(null);
-  const mapRef = useRef(null);
+  const [activeDetailTab, setActiveDetailTab] = useState('overview');
   const [syncedRoomName, setSyncedRoomName] = useState('');
 
   useEffect(() => {
     setSyncedRoomName('');
+    setActiveDetailTab('overview');
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
@@ -51,6 +113,8 @@ export default function PropertyLocationDetails({
   }, [property?.id]);
 
   if (!property) return null;
+
+  const specs = buildHouseSpecs(property);
 
   return (
     <div className="m3-wrap fade-up" ref={detailsTopRef}>
@@ -85,7 +149,7 @@ export default function PropertyLocationDetails({
         </button>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          {onDesignProperty && (
+          {onDesignProperty && property.listingType === 'sale' && (
             <button
               type="button"
               className="btn btn-soft btn-sm"
@@ -110,30 +174,31 @@ export default function PropertyLocationDetails({
 
       {statusMsg && <div className="alert alert-info">{statusMsg}</div>}
 
-      {/* Sticky Section Jump Bar */}
-      <nav className="m3-details-jumpbar" aria-label="Property sections">
+      {/* Clean 4-Tab Section Switcher (keeps each view uncluttered) */}
+      <nav className="m3-details-jumpbar" role="tablist" aria-label="Property sections">
         {[
-          { label: 'Overview & Photos', ref: overviewRef },
-          { label: '360° Room Tour', ref: panoRef },
-          { label: '3D Walkthrough', ref: model3dRef },
-          { label: 'Map & Nearby Places', ref: mapRef },
+          { id: 'overview', label: 'Overview & Details' },
+          { id: 'pano', label: '360° Room Tour' },
+          { id: '3d', label: '3D Walkthrough' },
+          { id: 'map', label: 'Map & Nearby Places' },
         ].map((item) => (
           <button
-            key={item.label}
+            key={item.id}
             type="button"
-            className="m3-section-tab"
-            style={{ padding: '7px 14px', fontSize: '0.8rem' }}
-            onClick={() =>
-              item.ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }
+            role="tab"
+            aria-selected={activeDetailTab === item.id}
+            className={`m3-section-tab ${activeDetailTab === item.id ? 'active' : ''}`}
+            style={{ padding: '8px 16px', fontSize: '0.83rem' }}
+            onClick={() => setActiveDetailTab(item.id)}
           >
             {item.label}
           </button>
         ))}
       </nav>
 
-      {/* Property Overview & Photo Gallery */}
-      <section className="m3-card" ref={overviewRef}>
+      {/* TAB 1: Property Overview, Photos, Utilities & Owner Contact */}
+      {activeDetailTab === 'overview' && (
+      <section className="m3-card">
         <div
           style={{
             display: 'flex',
@@ -246,33 +311,180 @@ export default function PropertyLocationDetails({
             </div>
           </div>
         )}
-      </section>
 
-      {/* 360° Interior Panorama Tour (synced with 3D rooms) */}
-      <div ref={panoRef}>
+        {/* Complete House Specifications, Water/Electricity & Owner Contact */}
+        <div
+          className="form-grid-2"
+          style={{
+            gap: 16,
+            marginTop: 22,
+            paddingTop: 20,
+            borderTop: '1px solid var(--border-soft, #e6ded1)',
+          }}
+        >
+          {/* Utilities & House Specifications */}
+          <div
+            style={{
+              background: '#faf7f2',
+              border: '1px solid var(--border-soft, #e6ded1)',
+              borderRadius: 16,
+              padding: 18,
+            }}
+          >
+            <div
+              style={{
+                fontSize: '0.76rem',
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: '#836442',
+                marginBottom: 12,
+              }}
+            >
+              Utilities &amp; Building Details
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: '0.85rem' }}>
+                <Droplets size={16} style={{ color: '#2b7a9e', flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  <span style={{ color: 'var(--ink-muted)' }}>Water Availability: </span>
+                  <strong>{specs.waterSupply}</strong>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: '0.85rem' }}>
+                <Zap size={16} style={{ color: '#c4862b', flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  <span style={{ color: 'var(--ink-muted)' }}>Electricity &amp; Power: </span>
+                  <strong>{specs.electricity}</strong>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: '0.85rem' }}>
+                <Building2 size={16} style={{ color: '#9c7a54', flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  <span style={{ color: 'var(--ink-muted)' }}>Floors &amp; Age: </span>
+                  <strong>{specs.floorInfo} · {specs.ageStatus}</strong>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: '0.85rem' }}>
+                <ShieldCheck size={16} style={{ color: '#2c6b3f', flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  <span style={{ color: 'var(--ink-muted)' }}>
+                    {property.listingType === 'rent' ? 'Rental Terms: ' : 'Approval & Title: '}
+                  </span>
+                  <strong>{specs.legalOrTerms}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Owner Contact Details */}
+          <div
+            style={{
+              background: '#faf7f2',
+              border: '1px solid var(--border-soft, #e6ded1)',
+              borderRadius: 16,
+              padding: 18,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              gap: 12,
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  marginBottom: 12,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    color: '#836442',
+                  }}
+                >
+                  Property Owner Contact
+                </span>
+                <span className="m3-badge" style={{ fontSize: '0.72rem', padding: '3px 9px' }}>
+                  Direct Owner
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.88rem' }}>
+                  <User size={15} style={{ color: '#9c7a54', flexShrink: 0 }} />
+                  <strong>{specs.ownerName}</strong>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.85rem' }}>
+                  <Phone size={15} style={{ color: '#9c7a54', flexShrink: 0 }} />
+                  <a href={`tel:${specs.ownerPhone.replace(/\s+/g, '')}`} style={{ fontWeight: 600 }}>
+                    {specs.ownerPhone}
+                  </a>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.85rem' }}>
+                  <Mail size={15} style={{ color: '#9c7a54', flexShrink: 0 }} />
+                  <span>{specs.ownerEmail}</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                  <Clock size={14} style={{ color: '#9c7a54', flexShrink: 0 }} />
+                  <span>Visit Hours: {specs.visitingHours}</span>
+                </div>
+              </div>
+            </div>
+
+            {onEnquireProperty && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ alignSelf: 'flex-start' }}
+                onClick={() => onEnquireProperty(property)}
+              >
+                <MessageSquare size={14} />
+                Contact Owner / Schedule Visit
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+      )}
+
+      {/* TAB 2: 360° Interior Panorama Tour (synced with 3D rooms) */}
+      {activeDetailTab === 'pano' && (
         <PanoramaViewer
           property={property}
-        activeRoomName={syncedRoomName}
-        onRoomChange={setSyncedRoomName}
-        onUploadPanorama={String(property.id).startsWith('tn-') ? onUploadPanorama : null}
-        onDeleteMedia={onDeleteMedia}
-        uploading={uploadingPano}
+          activeRoomName={syncedRoomName}
+          onRoomChange={setSyncedRoomName}
+          onUploadPanorama={String(property.id).startsWith('tn-') ? onUploadPanorama : null}
+          onDeleteMedia={onDeleteMedia}
+          uploading={uploadingPano}
         />
-      </div>
+      )}
 
-      <div ref={model3dRef}>
+      {/* TAB 3: Interactive 3D House Walk-Through */}
+      {activeDetailTab === '3d' && (
         <Model3DViewer
           property={property}
-        activeRoomName={syncedRoomName}
-        onRoomChange={setSyncedRoomName}
-        onUpload3dModel={String(property.id).startsWith('tn-') ? onUpload3dModel : null}
-        onDeleteMedia={onDeleteMedia}
-        uploading={uploading3d}
+          activeRoomName={syncedRoomName}
+          onRoomChange={setSyncedRoomName}
+          onUpload3dModel={String(property.id).startsWith('tn-') ? onUpload3dModel : null}
+          onDeleteMedia={onDeleteMedia}
+          uploading={uploading3d}
         />
-      </div>
+      )}
 
-      {/* Interactive Map & Nearby Facilities */}
-      <section className="m3-card" ref={mapRef}>
+      {/* TAB 4: Interactive Map & Nearby Facilities */}
+      {activeDetailTab === 'map' && (
+      <section className="m3-card">
         <div className="step-header" style={{ marginBottom: 20 }}>
           <span className="step-number">
             <MapPin size={17} />
@@ -303,6 +515,7 @@ export default function PropertyLocationDetails({
           />
         </div>
       </section>
+      )}
     </div>
   );
 }

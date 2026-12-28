@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {
   Camera,
   Eye,
+  HelpCircle,
   Loader2,
   Maximize2,
   Move,
@@ -39,6 +40,7 @@ export default function PanoramaViewer({
 
   const [roomName, setRoomName] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
+  const [showInstructions, setShowInstructions] = useState(false);
   const fileRef = useRef(null);
   const containerRef = useRef(null);
   const wrapperRef = useRef(null);
@@ -408,35 +410,49 @@ export default function PanoramaViewer({
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: 8,
-              marginBottom: 8,
+              marginBottom: showInstructions ? 10 : 12,
             }}
           >
             <strong style={{ fontSize: '0.9rem', color: '#2b241d' }}>
               Add Your Own 360° Room Panorama
             </strong>
-            <span style={{ fontSize: '0.78rem', color: '#7a6c5d', fontWeight: 600 }}>
-              JPG · JPEG · PNG · WEBP
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: '0.78rem', color: '#7a6c5d', fontWeight: 600 }}>
+                JPG · JPEG · PNG · WEBP
+              </span>
+              <button
+                type="button"
+                className="btn btn-soft btn-sm"
+                style={{ padding: '4px 10px', fontSize: '0.76rem' }}
+                onClick={() => setShowInstructions((prev) => !prev)}
+                aria-expanded={showInstructions}
+              >
+                <HelpCircle size={13} />
+                {showInstructions ? 'Hide Guide' : 'How to Add?'}
+              </button>
+            </div>
           </div>
-          <ul
-            style={{
-              margin: '0 0 12px 18px',
-              padding: 0,
-              fontSize: '0.82rem',
-              lineHeight: 1.55,
-              color: '#5c5044',
-            }}
-          >
-            <li>
-              <strong>Full 360° Sphere:</strong> Upload a <strong>2:1 equirectangular panorama</strong> (e.g., 4096×2048 from a 360° camera or mobile panorama app) for a complete look-around sphere.
-            </li>
-            <li>
-              <strong>Standard Room Photo:</strong> Regular wide-angle room photos are also supported and automatically wrap into a smooth 360° room view.
-            </li>
-            <li>
-              <strong>Steps:</strong> Type the room name (e.g., <em>Living Room</em>, <em>Balcony</em>), choose your photo, and click <strong>Upload 360° Panorama</strong>.
-            </li>
-          </ul>
+          {showInstructions && (
+            <ul
+              style={{
+                margin: '0 0 12px 18px',
+                padding: 0,
+                fontSize: '0.82rem',
+                lineHeight: 1.55,
+                color: '#5c5044',
+              }}
+            >
+              <li>
+                <strong>Full 360° Sphere:</strong> Upload a <strong>2:1 equirectangular panorama</strong> (e.g., 4096×2048 from a 360° camera or mobile panorama app) for a complete look-around sphere.
+              </li>
+              <li>
+                <strong>Standard Room Photo:</strong> Regular wide-angle room photos are also supported and automatically wrap into a smooth 360° room view.
+              </li>
+              <li>
+                <strong>Steps:</strong> Type the room name (e.g., <em>Living Room</em>, <em>Balcony</em>), choose your photo, and click <strong>Upload 360° Panorama</strong>.
+              </li>
+            </ul>
+          )}
           <form className="m3-upload-row" style={{ marginTop: 0 }} onSubmit={handleUploadSubmit}>
             <input
               type="text"

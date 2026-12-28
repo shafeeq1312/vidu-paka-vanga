@@ -96,7 +96,7 @@ export async function createInteriorPreview(req, res, next) {
       useDemoMode: requestedDemo,
     });
 
-    const design = await InteriorDesign.create({
+    const previewPayload = {
       userId: req.user.id,
       propertyId,
       originalImageUrl,
@@ -110,9 +110,10 @@ export async function createInteriorPreview(req, res, next) {
       customPrompt,
       isDemo: aiResult.isDemo,
       provider: aiResult.provider,
-    });
+      saved: false,
+    };
 
-    return res.status(201).json({
+    return res.status(200).json({
       success: true,
       message: aiResult.isDemo
         ? 'Demo preview generated successfully.'
@@ -120,12 +121,62 @@ export async function createInteriorPreview(req, res, next) {
       demoNotice: aiResult.demoNotice,
       disclaimer:
         'AI-generated interior concept. This is a visualization and not the actual property interior.',
-      data: design,
+      data: previewPayload,
     });
   } catch (error) {
     if (req.file) {
       safeUnlinkUpload(`/uploads/${req.file.filename}`);
     }
+    next(error);
+  }
+}
+
+export async function saveDesign(req, res, next) {
+  try {
+    const {
+      propertyId = null,
+      originalImageUrl,
+      generatedImageUrl,
+      roomType,
+      designStyle,
+      furniture = [],
+      wallColor = 'Cream',
+      lighting = 'Warm',
+      occupancyMode = 'buy',
+      customPrompt = '',
+      isDemo = false,
+      provider = 'cloudflare',
+    } = req.body || {};
+
+    if (!originalImageUrl || !generatedImageUrl || !roomType || !designStyle) {
+      return res.status(400).json({
+        success: false,
+        message: 'originalImageUrl, generatedImageUrl, roomType, and designStyle are required to save.',
+      });
+    }
+
+    const design = await InteriorDesign.create({
+      userId: req.user.id,
+      propertyId: propertyId || null,
+      originalImageUrl,
+      generatedImageUrl,
+      roomType,
+      designStyle,
+      furniture: Array.isArray(furniture) ? furniture : [],
+      wallColor,
+      lighting,
+      occupancyMode: occupancyMode === 'rent' ? 'rent' : 'buy',
+      customPrompt,
+      isDemo: Boolean(isDemo),
+      provider,
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: 'Design saved to My Designs.',
+      data: design,
+    });
+  } catch (error) {
     next(error);
   }
 }

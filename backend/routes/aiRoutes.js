@@ -3,6 +3,7 @@ import {
   createInteriorPreview,
   deleteDesign,
   getDesigns,
+  saveDesign,
 } from '../controllers/aiController.js';
 import { uploadRoomImage } from '../middleware/uploadMiddleware.js';
 
@@ -13,6 +14,7 @@ router.post(
   uploadRoomImage.single('image'),
   createInteriorPreview
 );
+router.post('/designs', saveDesign);
 router.get('/designs', getDesigns);
 router.delete('/designs/:id', deleteDesign);
 

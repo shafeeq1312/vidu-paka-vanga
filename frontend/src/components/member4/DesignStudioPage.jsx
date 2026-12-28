@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
+  Bookmark,
   Check,
   Download,
   ImagePlus,
@@ -74,14 +75,14 @@ export default function DesignStudioPage({
   const [imageSize, setImageSize] = useState({ width: 1024, height: 768 });
   const [dragging, setDragging] = useState(false);
 
-  const [roomType, setRoomType] = useState('Living Room');
-  const [designStyle, setDesignStyle] = useState('Modern Luxury');
-  const [selectedFurniture, setSelectedFurniture] = useState(['Sofa', 'Coffee Table', 'Curtains']);
-  const [wallColor, setWallColor] = useState('Cream');
+  const [roomType, setRoomType] = useState('');
+  const [designStyle, setDesignStyle] = useState('');
+  const [selectedFurniture, setSelectedFurniture] = useState([]);
+  const [wallColor, setWallColor] = useState('');
   const [customWallColor, setCustomWallColor] = useState('');
   const [customWallHex, setCustomWallHex] = useState('#D8C3A5');
-  const [lighting, setLighting] = useState('Warm');
-  const [occupancyMode, setOccupancyMode] = useState('buy');
+  const [lighting, setLighting] = useState('');
+  const [occupancyMode, setOccupancyMode] = useState('');
   const [customPrompt, setCustomPrompt] = useState('');
 
   // Defaults cleanly to Demo Mode if backend has no live AI key configured
@@ -93,6 +94,8 @@ export default function DesignStudioPage({
   const [errorMessage, setErrorMessage] = useState('');
 
   const [result, setResult] = useState(null);
+  const [savedToCollection, setSavedToCollection] = useState(false);
+  const [savingDesign, setSavingDesign] = useState(false);
   const [demoNotice, setDemoNotice] = useState('');
   const [fullscreen, setFullscreen] = useState(null);
 
@@ -112,8 +115,7 @@ export default function DesignStudioPage({
 
   const handleRoomChange = (nextRoom) => {
     setRoomType(nextRoom);
-    const available = FURNITURE_BY_ROOM[nextRoom] || [];
-    setSelectedFurniture(available.slice(0, 2));
+    setSelectedFurniture([]);
   };
 
   const toggleFurniture = (item) => {
@@ -175,7 +177,31 @@ export default function DesignStudioPage({
       const msg = 'Please upload a room photo in Step 1 before generating your design.';
       setErrorMessage(msg);
       showToast(msg, 'error');
-      topRef.current?.scrollIntoView({ behavior: 'smooth' });
+      uploadRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (!roomType) {
+      const msg = 'Please choose your room type in Step 2.';
+      setErrorMessage(msg);
+      showToast(msg, 'error');
+      roomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (!designStyle) {
+      const msg = 'Please choose an interior style in Step 3.';
+      setErrorMessage(msg);
+      showToast(msg, 'error');
+      styleSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (!occupancyMode || (occupancyMode === 'buy' && !wallColor) || !lighting) {
+      const msg =
+        occupancyMode === 'rent'
+          ? 'Please choose your Lighting atmosphere in Step 5.'
+          : 'Please choose your Home Mode, Wall Colour, and Lighting in Step 5.';
+      setErrorMessage(msg);
+      showToast(msg, 'error');
+      personalizeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
 
@@ -197,7 +223,9 @@ export default function DesignStudioPage({
       formData.append('designStyle', designStyle);
       formData.append('furniture', JSON.stringify(selectedFurniture));
       const resolvedWallColor =
-        wallColor === 'Custom'
+        occupancyMode === 'rent'
+          ? ''
+          : wallColor === 'Custom'
           ? customWallColor.trim()
             ? `${customWallColor.trim()} (${customWallHex})`
             : customWallHex
@@ -218,14 +246,14 @@ export default function DesignStudioPage({
       setProgress(100);
 
       setResult(response.data);
+      setSavedToCollection(false);
       setDemoNotice(response.demoNotice || '');
       showToast(
         response.data.isDemo
           ? 'Demo interior preview ready.'
-          : 'Your AI room design is ready!',
+          : 'Your AI room design is ready! Click Save to My Designs if you want to keep it.',
         'success'
       );
-      if (onDesignSaved) onDesignSaved();
     } catch (error) {
       window.clearInterval(interval);
       setErrorMessage(error.message || 'Unable to generate your design right now.');
@@ -235,6 +263,22 @@ export default function DesignStudioPage({
         setGenerating(false);
         setProgress(0);
       }, 280);
+    }
+  };
+
+  const handleSaveToCollection = async () => {
+    if (!result || savedToCollection || savingDesign) return;
+    setSavingDesign(true);
+    try {
+      const res = await api.saveDesign(result, activeUser);
+      setResult(res.data);
+      setSavedToCollection(true);
+      showToast('Saved to My Designs!', 'success');
+      if (onDesignSaved) onDesignSaved();
+    } catch (err) {
+      showToast(err.message || 'Could not save design.', 'error');
+    } finally {
+      setSavingDesign(false);
     }
   };
 
@@ -258,14 +302,14 @@ export default function DesignStudioPage({
     setResult(null);
     setDemoNotice('');
     removePhoto();
-    setRoomType('Living Room');
-    setDesignStyle('Modern Luxury');
-    setSelectedFurniture(['Sofa', 'Coffee Table', 'Curtains']);
-    setWallColor('Cream');
+    setRoomType('');
+    setDesignStyle('');
+    setSelectedFurniture([]);
+    setWallColor('');
     setCustomWallColor('');
     setCustomWallHex('#D8C3A5');
-    setLighting('Warm');
-    setOccupancyMode('buy');
+    setLighting('');
+    setOccupancyMode('');
     setCustomPrompt('');
     setErrorMessage('');
     topRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -422,7 +466,23 @@ export default function DesignStudioPage({
         <div className="result-actions-bar">
           <button
             type="button"
-            className="btn btn-primary"
+            className={`btn ${savedToCollection ? 'btn-soft' : 'btn-primary'}`}
+            onClick={handleSaveToCollection}
+            disabled={savedToCollection || savingDesign}
+          >
+            {savingDesign ? (
+              <Loader2 size={17} className="spin" />
+            ) : savedToCollection ? (
+              <Check size={17} />
+            ) : (
+              <Bookmark size={17} />
+            )}
+            {savedToCollection ? 'Saved to My Designs' : savingDesign ? 'Saving...' : 'Save to My Designs'}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary"
             onClick={() => triggerImageDownload(afterUrl, safeFilename)}
           >
             <Download size={17} />
@@ -487,7 +547,7 @@ export default function DesignStudioPage({
           { id: 'room', num: '02', label: 'Room', ref: roomRef, done: Boolean(roomType) },
           { id: 'style', num: '03', label: 'Style', ref: styleSectionRef, done: Boolean(designStyle) },
           { id: 'furniture', num: '04', label: 'Furniture', ref: furnitureRef, done: selectedFurniture.length > 0 },
-          { id: 'personalize', num: '05', label: 'Personalize', ref: personalizeRef, done: true },
+          { id: 'personalize', num: '05', label: 'Personalize', ref: personalizeRef, done: Boolean(occupancyMode && lighting && (occupancyMode === 'rent' || wallColor)) },
           { id: 'generate', num: '06', label: 'Generate', ref: generateRef, done: false },
         ].map((step) => (
           <button
@@ -698,7 +758,9 @@ export default function DesignStudioPage({
               <div className="step-label">Step 3</div>
               <h2 className="step-title">Choose Interior Style</h2>
               <p className="step-desc">
-                Pick the aesthetic mood you want to bring into your {roomType.toLowerCase()}.
+                {roomType
+                  ? `Pick the aesthetic mood you want to bring into your ${roomType.toLowerCase()}.`
+                  : 'Pick the aesthetic mood you want to bring into your room.'}
               </p>
             </div>
           </div>
@@ -739,27 +801,35 @@ export default function DesignStudioPage({
               <div className="step-label">Step 4</div>
               <h2 className="step-title">Choose Furniture</h2>
               <p className="step-desc">
-                Select one or more pieces to include in your {roomType.toLowerCase()}.
+                {roomType
+                  ? `Select one or more pieces to include in your ${roomType.toLowerCase()}.`
+                  : 'Select a room type in Step 2 first to see matching furniture options.'}
               </p>
             </div>
           </div>
 
-          <div className="furniture-grid">
-            {furnitureOptions.map((item) => {
-              const active = selectedFurniture.includes(item);
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  className={`furniture-chip ${active ? 'selected' : ''}`}
-                  onClick={() => toggleFurniture(item)}
-                >
-                  <span>{item}</span>
-                  {active && <Check size={15} />}
-                </button>
-              );
-            })}
-          </div>
+          {roomType ? (
+            <div className="furniture-grid">
+              {furnitureOptions.map((item) => {
+                const active = selectedFurniture.includes(item);
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    className={`furniture-chip ${active ? 'selected' : ''}`}
+                    onClick={() => toggleFurniture(item)}
+                  >
+                    <span>{item}</span>
+                    {active && <Check size={15} />}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="sub-panel" style={{ marginBottom: 0, textAlign: 'center', color: 'var(--ink-muted)', fontSize: '0.88rem' }}>
+              Choose your room in Step 2 above to unlock room-specific furniture choices.
+            </div>
+          )}
         </section>
 
         {/* STEP 5 — Personalize Design */}
@@ -781,11 +851,14 @@ export default function DesignStudioPage({
               <button
                 type="button"
                 className={`lighting-btn ${occupancyMode === 'rent' ? 'selected' : ''}`}
-                onClick={() => setOccupancyMode('rent')}
+                onClick={() => {
+                  setOccupancyMode('rent');
+                  setWallColor('');
+                }}
               >
                 <strong>Rented Home (Rental-Friendly)</strong>
                 <span>
-                  No drilling or permanent paint — removable wallpaper, curtains, rugs &amp; movable furniture.
+                  Original walls kept untouched — style only with curtains, rugs, indoor plants, plug-in lamps &amp; movable furniture.
                 </span>
               </button>
               <button
@@ -803,80 +876,98 @@ export default function DesignStudioPage({
 
           <div className="sub-panel">
             <div className="personalize-grid" style={{ marginBottom: 0 }}>
-            <div>
-              <span className="field-label">
-                {occupancyMode === 'rent'
-                  ? 'Removable Wall Finish (Peel & Stick)'
-                  : 'Wall Colour'}
-              </span>
-              <div className="swatch-grid">
-                {WALL_COLORS.map((color) => (
-                  <button
-                    key={color.id}
-                    type="button"
-                    className={`swatch-btn ${wallColor === color.id ? 'selected' : ''}`}
-                    onClick={() => setWallColor(color.id)}
-                  >
-                    <span
-                      className="swatch-dot"
-                      style={{
-                        background:
-                          color.id === 'Custom' && wallColor === 'Custom'
-                            ? customWallHex
-                            : color.hex,
-                      }}
-                      aria-hidden="true"
-                    />
-                    <span>{color.label}</span>
-                  </button>
-                ))}
-              </div>
-              {wallColor === 'Custom' && (
-                <div
-                  style={{
-                    marginTop: 12,
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: 10,
-                    alignItems: 'center',
-                  }}
-                >
-                  <input
-                    type="color"
-                    value={/^#[0-9A-Fa-f]{6}$/.test(customWallHex) ? customWallHex : '#D8C3A5'}
-                    onChange={(e) => setCustomWallHex(e.target.value.toUpperCase())}
-                    aria-label="Pick custom wall colour"
+              {occupancyMode === 'rent' ? (
+                <div>
+                  <span className="field-label">Wall Finish (Rented Home)</span>
+                  <div
                     style={{
-                      width: 46,
-                      height: 42,
-                      padding: 3,
-                      borderRadius: 10,
-                      border: '1.5px solid var(--border-soft)',
-                      background: 'var(--bg-surface)',
-                      cursor: 'pointer',
+                      padding: '14px 16px',
+                      borderRadius: 12,
+                      background: '#eef6f0',
+                      border: '1px solid #c6e0cc',
+                      color: '#265933',
+                      fontSize: '0.84rem',
+                      lineHeight: 1.5,
                     }}
-                  />
-                  <input
-                    type="text"
-                    className="input"
-                    style={{ width: 120, fontFamily: 'monospace' }}
-                    maxLength={7}
-                    placeholder="#D8C3A5"
-                    value={customWallHex}
-                    onChange={(e) => setCustomWallHex(e.target.value.toUpperCase())}
-                    aria-label="Hex colour code"
-                  />
-                  <input
-                    type="text"
-                    className="input"
-                    style={{ flex: 1, minWidth: 180 }}
-                    placeholder="Shade name (optional, e.g., Warm sand)"
-                    value={customWallColor}
-                    onChange={(e) => setCustomWallColor(e.target.value)}
-                  />
+                  >
+                    <strong>Original Walls Kept Untouched</strong>
+                    <div style={{ marginTop: 4 }}>
+                      In a rented home, we never change the wall paint. Your design will focus on movable furniture, curtains, rugs, plants, and plug-in lamps.
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <span className="field-label">Wall Colour</span>
+                  <div className="swatch-grid">
+                    {WALL_COLORS.map((color) => (
+                      <button
+                        key={color.id}
+                        type="button"
+                        className={`swatch-btn ${wallColor === color.id ? 'selected' : ''}`}
+                        onClick={() => setWallColor(color.id)}
+                      >
+                        <span
+                          className="swatch-dot"
+                          style={{
+                            background:
+                              color.id === 'Custom' && wallColor === 'Custom'
+                                ? customWallHex
+                                : color.hex,
+                          }}
+                          aria-hidden="true"
+                        />
+                        <span>{color.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {wallColor === 'Custom' && (
+                    <div
+                      style={{
+                        marginTop: 12,
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: 10,
+                        alignItems: 'center',
+                      }}
+                    >
+                      <input
+                        type="color"
+                        value={/^#[0-9A-Fa-f]{6}$/.test(customWallHex) ? customWallHex : '#D8C3A5'}
+                        onChange={(e) => setCustomWallHex(e.target.value.toUpperCase())}
+                        aria-label="Pick custom wall colour"
+                        style={{
+                          width: 46,
+                          height: 42,
+                          padding: 3,
+                          borderRadius: 10,
+                          border: '1.5px solid var(--border-soft)',
+                          background: 'var(--bg-surface)',
+                          cursor: 'pointer',
+                        }}
+                      />
+                      <input
+                        type="text"
+                        className="input"
+                        style={{ width: 120, fontFamily: 'monospace' }}
+                        maxLength={7}
+                        placeholder="#D8C3A5"
+                        value={customWallHex}
+                        onChange={(e) => setCustomWallHex(e.target.value.toUpperCase())}
+                        aria-label="Hex colour code"
+                      />
+                      <input
+                        type="text"
+                        className="input"
+                        style={{ flex: 1, minWidth: 180 }}
+                        placeholder="Shade name (optional, e.g., Warm sand)"
+                        value={customWallColor}
+                        onChange={(e) => setCustomWallColor(e.target.value)}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
 
             <div>
               <span className="field-label">Lighting</span>
@@ -937,28 +1028,38 @@ export default function DesignStudioPage({
         <div className="blueprint-rows">
           <div className="blueprint-row">
             <span>Room Type</span>
-            <strong>{roomType}</strong>
+            <strong>{roomType || 'Not selected'}</strong>
           </div>
           <div className="blueprint-row">
             <span>Interior Style</span>
-            <strong>{designStyle}</strong>
+            <strong>{designStyle || 'Not selected'}</strong>
           </div>
           <div className="blueprint-row">
             <span>Furniture</span>
             <strong>
               {selectedFurniture.length > 0
                 ? `${selectedFurniture.length} selected`
-                : 'Auto-matched'}
+                : 'Optional'}
             </strong>
           </div>
           <div className="blueprint-row">
             <span>Home Mode</span>
-            <strong>{occupancyMode === 'rent' ? 'Rental-Friendly' : 'Owned Makeover'}</strong>
+            <strong>
+              {occupancyMode === 'rent'
+                ? 'Rental-Friendly'
+                : occupancyMode === 'buy'
+                ? 'Owned Makeover'
+                : 'Not selected'}
+            </strong>
           </div>
           <div className="blueprint-row">
             <span>Wall Colour</span>
             <strong>
-              {wallColor === 'Custom'
+              {occupancyMode === 'rent'
+                ? 'Original Walls (No Paint)'
+                : !wallColor
+                ? 'Not selected'
+                : wallColor === 'Custom'
                 ? customWallColor.trim()
                   ? `${customWallColor.trim()} (${customWallHex})`
                   : customWallHex
@@ -967,7 +1068,7 @@ export default function DesignStudioPage({
           </div>
           <div className="blueprint-row">
             <span>Lighting</span>
-            <strong>{lighting}</strong>
+            <strong>{lighting || 'Not selected'}</strong>
           </div>
         </div>
 
@@ -1005,8 +1106,8 @@ export default function DesignStudioPage({
 
         <p className="field-hint" style={{ marginTop: 12, textAlign: 'center' }}>
           {aiStatus?.liveAiConfigured
-            ? 'Live AI image-editing connected. Results save automatically to My Designs.'
-            : 'Demo Mode active. Results save automatically to My Designs.'}
+            ? 'Live AI image-editing connected. Save your favourite results to My Designs.'
+            : 'Demo Mode active. Save your favourite results to My Designs.'}
         </p>
       </aside>
       </div>

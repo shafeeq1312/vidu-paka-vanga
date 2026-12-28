@@ -122,7 +122,10 @@ const FALLBACK_OFFSETS = {
   ],
 };
 
+let overpassCooldownUntil = 0;
+
 async function queryOverpassNearby(lat, lng, category, radiusMeters = 5000) {
+  if (Date.now() < overpassCooldownUntil) return [];
   const cfg = NEARBY_CATEGORIES[category] || NEARBY_CATEGORIES.bus_stop;
   const query = `
     [out:json][timeout:6];
@@ -144,7 +147,10 @@ async function queryOverpassNearby(lat, lng, category, radiusMeters = 5000) {
       body: `data=${encodeURIComponent(query)}`,
       signal: controller.signal,
     });
-    if (!resp.ok) throw new Error(`Overpass status ${resp.status}`);
+    if (!resp.ok) {
+      overpassCooldownUntil = Date.now() + 5 * 60 * 1000;
+      throw new Error(`Overpass status ${resp.status}`);
+    }
     const data = await resp.json();
     const elements = (data?.elements || [])
       .map((el) => {
@@ -416,22 +422,25 @@ async function queryNominatimNearby(lat, lng, category, cityLabel = '', radiusMe
 export async function findNearbyPlaces(
   property,
   category = 'bus_stop',
-  { skipLive = false, radiusMeters = 5000, liveOnly = false } = {}
+  { skipLive = false, skipOverpass = false, radiusMeters = 5000, liveOnly = false } = {}
 ) {
   const safeCat = NEARBY_CATEGORIES[category] ? category : 'bus_stop';
   let places = [];
   let source = 'openstreetmap';
 
   if (!skipLive) {
-    try {
-      places = await queryOverpassNearby(
-        property.latitude,
-        property.longitude,
-        safeCat,
-        radiusMeters
-      );
-    } catch {
-      places = [];
+    if (!skipOverpass) {
+      try {
+        places = await queryOverpassNearby(
+          property.latitude,
+          property.longitude,
+          safeCat,
+          radiusMeters
+        );
+      } catch {
+        overpassCooldownUntil = Date.now() + 5 * 60 * 1000;
+        places = [];
+      }
     }
 
     // If Overpass is rate-limited/unavailable, use live OpenStreetMap Nominatim!

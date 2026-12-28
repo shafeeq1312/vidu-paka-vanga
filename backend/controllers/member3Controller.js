@@ -672,6 +672,9 @@ export async function ipLocateEndpoint(req, res) {
   }
 }
 
+const nearbyProofCache = new Map();
+const NEARBY_PROOF_TTL_MS = 15 * 60 * 1000;
+
 export async function analyzeLocationMarketCost(req, res, next) {
   try {
     await ensureTamilNaduSeeded();
@@ -726,35 +729,48 @@ export async function analyzeLocationMarketCost(req, res, next) {
       }
     }
 
-    // Gather REAL live OpenStreetMap + OSRM nearby landmark proof sequentially (avoids Nominatim 1 req/s rate limit)
-    const placeCtx = {
-      latitude: anchorLat,
-      longitude: anchorLng,
-      district,
-      location: area || district,
-    };
-    const nearbyProof = [];
-    for (const [cat, rad, maxTake] of [
-      ['bus_stop', 8000, 2],
-      ['railway_station', 15000, 2],
-      ['hospital', 8000, 2],
-      ['school', 8000, 2],
-      ['college', 12000, 2],
-    ]) {
-      const resNear = await findNearbyPlaces(placeCtx, cat, {
-        skipLive: false,
-        radiusMeters: rad,
-        liveOnly: true,
-      });
-      if (resNear.source === 'openstreetmap' && resNear.places.length > 0) {
-        for (const p of resNear.places.slice(0, maxTake)) {
-          nearbyProof.push({
-            name: p.name,
-            category: p.category,
-            distanceKm: p.distanceKm,
-            distanceType: p.distanceType,
-          });
+    // Gather REAL live OpenStreetMap + OSRM nearby landmark proof (cached per locality for speed)
+    const cacheKey = `${district.toLowerCase()}::${(area || '').toLowerCase()}::${anchorLat.toFixed(2)},${anchorLng.toFixed(2)}`;
+    const cached = nearbyProofCache.get(cacheKey);
+    let nearbyProof = [];
+    if (cached && cached.expiresAt > Date.now()) {
+      nearbyProof = cached.items;
+    } else {
+      const placeCtx = {
+        latitude: anchorLat,
+        longitude: anchorLng,
+        district,
+        location: area || district,
+      };
+      for (const [cat, rad, maxTake] of [
+        ['bus_stop', 8000, 2],
+        ['railway_station', 15000, 2],
+        ['hospital', 8000, 2],
+        ['school', 8000, 2],
+        ['college', 12000, 2],
+      ]) {
+        const resNear = await findNearbyPlaces(placeCtx, cat, {
+          skipLive: false,
+          skipOverpass: true,
+          radiusMeters: rad,
+          liveOnly: true,
+        });
+        if (resNear.source === 'openstreetmap' && resNear.places.length > 0) {
+          for (const p of resNear.places.slice(0, maxTake)) {
+            nearbyProof.push({
+              name: p.name,
+              category: p.category,
+              distanceKm: p.distanceKm,
+              distanceType: p.distanceType,
+            });
+          }
         }
+      }
+      if (nearbyProof.length > 0) {
+        nearbyProofCache.set(cacheKey, {
+          items: nearbyProof,
+          expiresAt: Date.now() + NEARBY_PROOF_TTL_MS,
+        });
       }
     }
 

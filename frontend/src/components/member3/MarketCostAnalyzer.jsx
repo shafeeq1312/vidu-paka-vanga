@@ -395,53 +395,119 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                       </li>
                     ))}
                   </ul>
-                  <p style={{ margin: '0 0 14px', fontSize: '0.84rem', color: '#1c1917' }}>
-                    <strong>Tip:</strong> {analysis.insights.advice}
-                  </p>
+                  <div
+                    style={{
+                      padding: '10px 14px',
+                      borderRadius: 12,
+                      background: '#f5ede3',
+                      border: '1px solid #e4d4be',
+                      fontSize: '0.84rem',
+                      color: '#3a2e22',
+                      marginBottom: 16,
+                    }}
+                  >
+                    <strong>Smart Tip:</strong> {analysis.insights.advice}
+                  </div>
 
-                  <div className="form-grid-2" style={{ gap: 12 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     {analysis.evidence?.benchmarkListings?.length > 0 && (
-                      <div style={{ background: '#fff', border: '1px solid #e6ded1', borderRadius: 12, padding: 12 }}>
-                        <div style={{ fontSize: '0.77rem', fontWeight: 700, textTransform: 'uppercase', color: '#836442', marginBottom: 6 }}>
-                          Local Listing Proof
+                      <div style={{ background: '#fff', border: '1px solid #e6ded1', borderRadius: 14, padding: 14 }}>
+                        <div style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#836442', marginBottom: 10 }}>
+                          Local Listing Proof ({analysis.evidence.benchmarkListings.length})
                         </div>
-                        {analysis.evidence.benchmarkListings.map((b, idx) => (
-                          <div key={idx} style={{ fontSize: '0.8rem', marginBottom: 4, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                            <span>
-                              <CheckCircle2 size={12} style={{ verticalAlign: -1, marginRight: 4, color: '#21633a' }} />
-                              {b.name}
-                            </span>
-                            <strong>{b.priceLabel}</strong>
-                          </div>
-                        ))}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+                          {analysis.evidence.benchmarkListings.map((b, idx) => (
+                            <div
+                              key={idx}
+                              style={{
+                                padding: '10px 12px',
+                                borderRadius: 10,
+                                background: '#faf7f2',
+                                border: '1px solid #ebe3d6',
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                gap: 8,
+                              }}
+                            >
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#1c1917', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  <CheckCircle2 size={12} style={{ verticalAlign: -1, marginRight: 5, color: '#21633a' }} />
+                                  {b.name}
+                                </div>
+                                {(b.area || b.areaSqft) && (
+                                  <div style={{ fontSize: '0.73rem', color: '#7a6c5d', marginTop: 2 }}>
+                                    {[b.area, b.areaSqft].filter(Boolean).join(' · ')}
+                                  </div>
+                                )}
+                              </div>
+                              <strong style={{ fontSize: '0.82rem', color: '#836442', whiteSpace: 'nowrap' }}>
+                                {b.priceLabel}
+                              </strong>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
 
                     {analysis.evidence?.nearbyProof?.length > 0 && (
-                      <div style={{ background: '#fff', border: '1px solid #e6ded1', borderRadius: 12, padding: 12 }}>
-                        <div style={{ fontSize: '0.77rem', fontWeight: 700, textTransform: 'uppercase', color: '#836442', marginBottom: 6 }}>
-                          Nearby Connectivity Proof ({analysis.evidence.nearbySource === 'openstreetmap' ? 'Live Map Data' : 'Estimated'})
+                      <div style={{ background: '#fff', border: '1px solid #e6ded1', borderRadius: 14, padding: 14 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                          <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#836442' }}>
+                            Nearby Connectivity Proof ({analysis.evidence.nearbySource === 'openstreetmap' ? 'Live Map Data' : 'Estimated'})
+                          </span>
+                          <span style={{ fontSize: '0.73rem', color: '#7a6c5d' }}>
+                            Estimated driving distances via OSRM
+                          </span>
                         </div>
-                        {analysis.evidence.nearbyProof.map((n, idx) => {
-                          const catLabelMap = {
-                            bus_stop: 'Bus',
-                            railway_station: 'Railway',
-                            hospital: 'Hospital',
-                            school: 'School',
-                            college: 'College',
-                          };
-                          const catLabel = catLabelMap[n.category] || n.category;
-                          return (
-                            <div key={idx} style={{ fontSize: '0.8rem', marginBottom: 4, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                              <span>
-                                <MapPin size={12} style={{ verticalAlign: -1, marginRight: 4, color: '#9c7a54' }} />
-                                <strong style={{ color: '#6b4f2e', marginRight: 5 }}>[{catLabel}]</strong>
-                                {n.name}
-                              </span>
-                              <strong>~{n.distanceKm} km ({n.distanceType})</strong>
-                            </div>
-                          );
-                        })}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(235px, 1fr))', gap: 10 }}>
+                          {analysis.evidence.nearbyProof.map((n, idx) => {
+                            const catMeta = {
+                              bus_stop: { label: 'Bus', bg: '#eef3f8', color: '#28527a' },
+                              railway_station: { label: 'Railway', bg: '#f3effa', color: '#5b3b8c' },
+                              hospital: { label: 'Hospital', bg: '#fbeeee', color: '#993232' },
+                              school: { label: 'School', bg: '#edf6ef', color: '#236136' },
+                              college: { label: 'College', bg: '#fdf4e7', color: '#8a5a19' },
+                            }[n.category] || { label: n.category, bg: '#f2ece2', color: '#5c5349' };
+                            return (
+                              <div
+                                key={idx}
+                                style={{
+                                  padding: '10px 12px',
+                                  borderRadius: 10,
+                                  background: '#faf7f2',
+                                  border: '1px solid #ebe3d6',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: 5,
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                                  <span
+                                    style={{
+                                      fontSize: '0.68rem',
+                                      fontWeight: 700,
+                                      textTransform: 'uppercase',
+                                      padding: '2px 7px',
+                                      borderRadius: 999,
+                                      background: catMeta.bg,
+                                      color: catMeta.color,
+                                    }}
+                                  >
+                                    {catMeta.label}
+                                  </span>
+                                  <strong style={{ fontSize: '0.8rem', color: '#1c1917' }}>
+                                    ~{n.distanceKm} km
+                                  </strong>
+                                </div>
+                                <div style={{ fontSize: '0.81rem', fontWeight: 600, color: '#2b241d', lineHeight: 1.35 }}>
+                                  <MapPin size={11} style={{ verticalAlign: -1, marginRight: 4, color: '#9c7a54' }} />
+                                  {n.name}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                   </div>

@@ -20,7 +20,7 @@ function buildInteriorPrompt({
 
   if (isRental) {
     parts.push(
-      'RENTAL-FRIENDLY MODE (NO PERMANENT CHANGES): Do NOT add permanent wall paint, wall drilling, built-in carpentry, false ceilings, or structural remodeling. Use ONLY reversible, damage-free updates: freestanding movable furniture, area rugs, no-drill curtains, leaning mirrors/art, and plug-in floor or table lamps.'
+      'RENTAL-FRIENDLY MODE (NO PERMANENT CHANGES): Keep the exact original wall colour, wall paint, ceiling, and floor from image 0 completely untouched. Do NOT repaint walls, drill holes, add built-in carpentry, false ceilings, or permanent fixtures. Style the room ONLY with movable items used in a rented house: freestanding furniture, area rugs, window curtains, leaning mirrors or non-damaging decor, indoor potted plants, and plug-in floor or table lamps.'
     );
   } else {
     parts.push(
@@ -36,11 +36,9 @@ function buildInteriorPrompt({
     );
   }
 
-  if (wallColor) {
+  if (wallColor && !isRental) {
     parts.push(
-      isRental
-        ? `Apply a removable peel-and-stick wallpaper or temporary wall panel finish in ${wallColor} tones without damaging the original walls.`
-        : `Finish the existing walls in ${wallColor} tones with natural realistic materials.`
+      `Finish the existing walls in ${wallColor} tones with natural realistic materials.`
     );
   }
 
