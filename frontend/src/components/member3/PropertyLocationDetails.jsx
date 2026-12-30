@@ -120,8 +120,8 @@ export default function PropertyLocationDetails({
     <div className="m3-wrap fade-up" ref={detailsTopRef}>
       <div
         style={{
-          fontSize: '0.8rem',
-          color: 'var(--ink-muted, #8a7f72)',
+          fontSize: '0.84rem',
+          color: '#cbd5e1',
           display: 'flex',
           alignItems: 'center',
           gap: 6,
@@ -132,7 +132,7 @@ export default function PropertyLocationDetails({
         <span>/</span>
         <span>{property.district || selectedDistrict}</span>
         <span>/</span>
-        <strong style={{ color: 'var(--ink-primary, #1c1917)' }}>{property.name}</strong>
+        <strong style={{ color: '#ffffff' }}>{property.name}</strong>
       </div>
       <div
         style={{

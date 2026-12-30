@@ -47,13 +47,13 @@ const ROOM_SPOTS = [
 
 function BackgroundFallback() {
   return (
-    <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#cce4f7] via-[#edf4fb] to-white">
+    <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-[#070b24] via-[#17255e] to-[#2e1654]">
       <img
         src="/images/arch-1081.jpg"
         alt="Modern architectural house"
-        className="h-full w-full object-cover opacity-80"
+        className="h-full w-full object-cover opacity-35"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-white/85 via-white/45 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#090e26]/95 via-[#090e26]/65 to-transparent" />
     </div>
   );
 }
@@ -206,14 +206,14 @@ export default function HomePage() {
   const currentSpotObj = ROOM_SPOTS.find((r) => r.id === activeSpot) || ROOM_SPOTS[3];
 
   return (
-    <div className="overflow-x-clip bg-hero-bg text-ink-dark [font-family:var(--font-modern)]">
-      {/* 1. Full-Viewport Daylight 3D Hero (floating glass navbar overlaps seamlessly) */}
+    <div className="overflow-x-clip bg-paper text-white [font-family:var(--font-modern)]">
+      {/* 1. Full-Viewport Bold Midnight-Indigo 3D Hero */}
       <section className="relative -mt-[70px] min-h-[100svh] w-full overflow-hidden pt-[70px]">
         {/* Live 3D World Container */}
         <div
           className={
             expanded
-              ? 'fixed inset-0 z-50 h-[100svh] w-screen bg-[#b9ddf7]'
+              ? 'fixed inset-0 z-50 h-[100svh] w-screen bg-[#070b24]'
               : 'absolute inset-0 z-0 h-full w-full'
           }
         >
@@ -233,7 +233,7 @@ export default function HomePage() {
           {!expanded && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#f4f8fc]/90 via-[#f4f8fc]/55 to-transparent lg:via-[#f4f8fc]/30"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#090e26]/92 via-[#090e26]/60 to-transparent lg:via-[#090e26]/32"
             />
           )}
 
@@ -299,27 +299,34 @@ export default function HomePage() {
               </div>
 
               <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex flex-col gap-3 p-4 md:flex-row md:items-end md:justify-between md:p-6">
-                <div className="glass-hud pointer-events-auto max-w-full overflow-x-auto rounded-3xl p-2">
-                  <div className="flex w-max items-center gap-1.5">
-                    {ROOM_SPOTS.map((room) => (
-                      <button
-                        key={room.id}
-                        type="button"
-                        onClick={() => selectSpot(room.id)}
-                        className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition cursor-pointer ${
-                          activeSpot === room.id && viewMode === 'human'
-                            ? 'bg-white text-slate-900 shadow-sm'
-                            : 'bg-white/12 text-white hover:bg-white/25'
-                        }`}
+                <div className="glass-hud pointer-events-auto flex flex-col gap-2 rounded-3xl px-4 py-3 text-white sm:flex-row sm:items-center sm:gap-3">
+                  <label htmlFor="room-jump-select" className="shrink-0 text-[12px] font-semibold uppercase tracking-wide text-sky-100/85">
+                    Go to room
+                  </label>
+                  <select
+                    id="room-jump-select"
+                    value={activeSpot}
+                    onChange={(e) => selectSpot(e.target.value)}
+                    className="min-w-[190px] cursor-pointer rounded-full border border-white/30 bg-slate-900/80 px-4 py-2 text-[13px] font-semibold text-white outline-none focus:ring-2 focus:ring-sky-400"
+                  >
+                    {['Outside', 'Ground', 'Upper', 'Roof'].map((groupName) => (
+                      <optgroup
+                        key={groupName}
+                        label={groupName === 'Outside' || groupName === 'Roof' ? groupName : `${groupName} Floor`}
+                        className="bg-slate-900 text-white"
                       >
-                        {room.label}
-                      </button>
+                        {ROOM_SPOTS.filter((r) => r.group === groupName).map((room) => (
+                          <option key={room.id} value={room.id} className="bg-slate-900 text-white">
+                            {room.label}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
-                  </div>
-                  <div className="mt-1.5 px-2 text-[11px] text-white/80">
+                  </select>
+                  <div className="text-[11px] text-white/80">
                     {viewMode === 'human'
-                      ? 'Drag to look 360° · WASD / Arrows to walk · Climb stairs to upper floor · Shift to run'
-                      : 'Drag to rotate · Scroll to zoom · Toggle Cutaway Roof to inspect rooms'}
+                      ? 'Drag to look 360° · WASD / Arrows to walk · Shift to run'
+                      : 'Drag to rotate · Scroll to zoom · Cutaway Roof to inspect rooms'}
                   </div>
                 </div>
 
@@ -389,16 +396,16 @@ export default function HomePage() {
               style={{ transform: `translateY(${scrollProgress * -24}px)` }}
             >
               <div className="glass-btn inline-flex items-center gap-2 px-4 py-1.5 text-[13px] font-semibold !cursor-default">
-                <Sparkles size={14} className="text-ember" />
+                <Sparkles size={14} className="text-olive" />
                 <span>Interactive 3D Real Estate World</span>
               </div>
 
-              <h1 className="text-[clamp(2.35rem,4.6vw,4.15rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-slate-900">
+              <h1 className="text-[clamp(2.35rem,4.6vw,4.15rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-white [font-family:var(--font-display)]">
                 Find Your Perfect Place to Call Home
               </h1>
 
-              <p className="max-w-lg text-[17px] font-medium leading-relaxed text-slate-700 md:text-[18px]">
-                Search real houses and apartments for rent or sale—then click the sunlit 3D house behind this screen to expand it and walk through every room.
+              <p className="max-w-lg text-[17px] font-normal leading-relaxed text-slate-200 md:text-[18px]">
+                Search real houses for rent or sale—then click the 3D house behind this screen to walk through every room inside and out.
               </p>
 
               {/* Frosted Glass Search Card */}
@@ -429,7 +436,7 @@ export default function HomePage() {
                   <div className="relative flex-1">
                     <Search
                       size={17}
-                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-300"
                     />
                     <input
                       type="text"
@@ -437,7 +444,7 @@ export default function HomePage() {
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="City, locality, or apartment..."
                       aria-label="Search properties"
-                      className="w-full rounded-full border border-white/75 bg-white/70 py-3 pl-11 pr-4 text-[15px] text-slate-900 placeholder:text-slate-500 outline-none transition focus:bg-white focus:ring-2 focus:ring-sky-500/50"
+                      className="w-full rounded-full border border-white/25 bg-white/10 py-3 pl-11 pr-4 text-[15px] text-white placeholder:text-slate-300 outline-none transition focus:bg-white/15 focus:ring-2 focus:ring-orange-400/60"
                     />
                   </div>
                   <button
@@ -467,7 +474,7 @@ export default function HomePage() {
                   onClick={() => openExplorer('foyer', 'human')}
                   className="glass-btn-dark inline-flex items-center gap-2 px-5 py-3 text-[15px] font-bold"
                 >
-                  <Move3d size={17} className="text-sky-300" /> 3D House View
+                  <Move3d size={17} className="text-violet-200" /> 3D House View
                 </button>
               </div>
             </div>
@@ -495,14 +502,14 @@ export default function HomePage() {
           }`}
         >
           <div>
-            <span className="inline-block rounded-full bg-sky-soft px-3.5 py-1 text-[12px] font-bold uppercase tracking-wide text-sky-mid">
+            <span className="inline-block rounded-full bg-ochre/20 px-3.5 py-1 text-[12px] font-bold uppercase tracking-wide text-violet-300 ring-1 ring-violet-400/30">
               Featured Listings
             </span>
-            <h2 className="mt-3 text-[clamp(1.85rem,3.2vw,2.75rem)] font-extrabold tracking-tight text-slate-900">
+            <h2 className="mt-3 text-[clamp(1.85rem,3.2vw,2.75rem)] font-extrabold tracking-tight text-white [font-family:var(--font-display)]">
               Recently Added Properties
             </h2>
-            <p className="mt-2 max-w-lg text-[16px] text-slate-600">
-              Explore real approved homes pulled live from our database—click any card to view full details, photos, and owner contact info.
+            <p className="mt-2 max-w-lg text-[16px] text-slate-300">
+              Every listing includes an interactive 3D house view, map &amp; nearby places, 360° gallery, and owner contact.
             </p>
           </div>
           <Link
@@ -518,9 +525,9 @@ export default function HomePage() {
         {loading ? (
           <Loading label="Loading properties..." />
         ) : homes.length === 0 ? (
-          <div className="rounded-3xl border border-slate-200 bg-white p-14 text-center shadow-sm">
-            <h3 className="text-2xl font-bold text-slate-900">No approved properties yet</h3>
-            <p className="mt-2 text-[16px] text-slate-600">
+          <div className="rounded-3xl bg-paper-soft p-14 text-center ring-1 ring-white/10">
+            <h3 className="text-2xl font-bold text-white">No approved properties yet</h3>
+            <p className="mt-2 text-[16px] text-slate-300">
               Register as an owner to publish the first listing.
             </p>
             <Link
@@ -538,11 +545,11 @@ export default function HomePage() {
                 <article
                   key={home._id}
                   style={{ transitionDelay: `${Math.min(idx * 70, 350)}ms` }}
-                  className={`group flex flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_10px_28px_rgba(15,23,42,0.06)] transition-all duration-700 hover:-translate-y-1.5 hover:shadow-[0_22px_48px_rgba(15,23,42,0.11)] ${
+                  className={`group flex flex-col overflow-hidden rounded-3xl bg-paper-soft ring-1 ring-white/10 shadow-xl transition-all duration-700 hover:-translate-y-1.5 hover:ring-white/25 ${
                     listingsVisible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'
                   }`}
                 >
-                  <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-paper-deep">
                     <Link to={`/properties/${home._id}`}>
                       <img
                         src={cover}
@@ -558,16 +565,14 @@ export default function HomePage() {
                     <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
                       <span
                         className={`rounded-full px-3 py-1 text-[12px] font-bold text-white shadow-sm ${
-                          home.listingType === 'rent' ? 'bg-slate-900/80' : 'bg-ember/90'
+                          home.listingType === 'rent' ? 'bg-olive' : 'bg-ochre'
                         }`}
                       >
-                        {home.listingType === 'rent' ? 'For Rent' : 'For Sale'}
+                        {home.listingType === 'rent' ? 'Rent' : 'Sale'}
                       </span>
-                      {home.virtualTour?.captureMode && home.virtualTour.captureMode !== 'none' && (
-                        <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm">
-                          3D/360° Specs
-                        </span>
-                      )}
+                      <span className="rounded-full bg-indigo-950/85 px-2.5 py-1 text-[11px] font-semibold text-sky-200 ring-1 ring-white/20 backdrop-blur-sm">
+                        3D View
+                      </span>
                     </div>
 
                     <button
@@ -575,44 +580,41 @@ export default function HomePage() {
                       onClick={() => handleToggleFav(home._id)}
                       aria-label={home.isFavourite ? 'Remove from saved' : 'Save property'}
                       className={`absolute right-3.5 top-3.5 grid h-9 w-9 place-items-center ${
-                        home.isFavourite ? 'glass-btn-accent !bg-ember/90' : 'glass-btn'
+                        home.isFavourite ? 'glass-btn-accent' : 'glass-btn'
                       }`}
                     >
                       <Heart size={15} fill={home.isFavourite ? 'currentColor' : 'none'} />
                     </button>
                   </div>
 
-                  <div className="flex flex-1 flex-col gap-2.5 p-5">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-[22px] font-extrabold text-slate-900 tabular-nums">
-                        {formatPrice(home.price, home.listingType)}
-                      </span>
-                      <span className="rounded-full bg-sky-soft px-2.5 py-0.5 text-[12px] font-semibold capitalize text-sky-mid">
-                        {home.propertyType}
-                      </span>
+                  <div className="flex flex-1 flex-col gap-2 p-5">
+                    <div className="text-[22px] font-extrabold text-white tabular-nums [font-family:var(--font-display)]">
+                      {formatPrice(home.price, home.listingType)}
                     </div>
 
                     <Link
                       to={`/properties/${home._id}`}
-                      className="line-clamp-2 text-[17px] font-bold leading-snug text-slate-900 transition group-hover:text-sky-mid"
+                      className="line-clamp-1 text-[17px] font-bold leading-snug text-white transition group-hover:text-olive"
                     >
                       {home.title}
                     </Link>
 
-                    <div className="flex items-center gap-1.5 text-[14px] text-slate-600">
-                      <MapPin size={14} className="shrink-0 text-ember" />
+                    <div className="flex items-center gap-1.5 text-[14px] text-slate-300">
+                      <MapPin size={14} className="shrink-0 text-olive" />
                       <span className="truncate">{home.area}, {home.city}</span>
                     </div>
 
-                    <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-3.5 text-[13px] font-semibold text-slate-700">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1">
-                        <BedDouble size={14} className="text-sky-mid" /> {home.bedrooms} Bed
+                    <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-white/10 pt-3 text-[13px] font-medium text-slate-300 tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <BedDouble size={14} className="text-violet-300" /> {home.bedrooms} Bed
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1">
-                        <Bath size={14} className="text-sky-mid" /> {home.bathrooms} Bath
+                      <span className="text-slate-600">•</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Bath size={14} className="text-violet-300" /> {home.bathrooms} Bath
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1">
-                        <Maximize2 size={13} className="text-sky-mid" /> {home.builtUpArea} {home.areaUnit || 'sqft'}
+                      <span className="text-slate-600">•</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Maximize2 size={13} className="text-violet-300" /> {home.builtUpArea} {home.areaUnit || 'sqft'}
                       </span>
                     </div>
                   </div>
@@ -623,19 +625,19 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* 3. Airy Slate-Sky Value Band */}
-      <section ref={featuresRef} className="bg-sky-deep py-20 text-white">
+      {/* 3. Bold Midnight Value Band */}
+      <section ref={featuresRef} className="border-y border-white/10 bg-[#0d1436] py-20 text-white">
         <div className="mx-auto max-w-[1380px] px-5 md:px-10">
           <div
             className={`mb-12 max-w-2xl transition-all duration-700 ${
               featuresVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
             }`}
           >
-            <h2 className="text-[clamp(1.85rem,3vw,2.6rem)] font-extrabold tracking-tight">
+            <h2 className="text-[clamp(1.85rem,3vw,2.6rem)] font-extrabold tracking-tight [font-family:var(--font-display)]">
               Walk every room smoothly before you visit
             </h2>
-            <p className="mt-3 text-[16px] text-sky-100/80">
-              Optimized 3D walkthrough with baked lighting and single-lamp interior rendering for responsive movement on laptops and phones.
+            <p className="mt-3 text-[16px] text-slate-300">
+              Hardware-accelerated 3D interior &amp; exterior walkthroughs built for responsive performance across mobile, tablet, and desktop.
             </p>
           </div>
 
@@ -653,8 +655,8 @@ export default function HomePage() {
               },
               {
                 icon: ShieldCheck,
-                title: 'Real Moderated Listings',
-                desc: 'Every featured card connects live to our MongoDB backend, search filters, and admin review flow.',
+                title: 'Maps, 360° & AI Studio',
+                desc: 'Every house includes nearby place distance checks, interactive maps, 3D views, AI styling, and enquiries.',
               },
             ].map((item, i) => {
               const Icon = item.icon;
@@ -662,15 +664,15 @@ export default function HomePage() {
                 <div
                   key={item.title}
                   style={{ transitionDelay: `${i * 90}ms` }}
-                  className={`rounded-3xl border border-white/15 bg-white/8 p-7 transition-all duration-700 hover:bg-white/12 ${
+                  className={`rounded-3xl border border-white/15 bg-white/5 p-7 transition-all duration-700 hover:bg-white/10 ${
                     featuresVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
                   }`}
                 >
-                  <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-sky-500/80 text-white shadow-lg">
+                  <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-orange-500 to-violet-600 text-white shadow-lg">
                     <Icon size={22} />
                   </div>
                   <h3 className="text-xl font-bold">{item.title}</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-sky-100/80">{item.desc}</p>
+                  <p className="mt-2 text-[15px] leading-relaxed text-slate-300">{item.desc}</p>
                 </div>
               );
             })}
@@ -678,19 +680,19 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Clean CTA Band */}
+      {/* 4. Bold Gradient CTA Band */}
       <section ref={ctaRef} className="mx-auto max-w-[1380px] px-5 py-20 md:px-10">
         <div
-          className={`flex flex-col items-start justify-between gap-6 rounded-[2rem] bg-gradient-to-r from-[#e6f2fc] via-white to-[#fff2e8] p-8 shadow-[0_18px_46px_rgba(15,23,42,0.07)] transition-all duration-700 md:flex-row md:items-center md:p-12 ${
+          className={`flex flex-col items-start justify-between gap-6 rounded-[2rem] border border-white/15 bg-gradient-to-r from-[#162052] via-[#261758] to-[#381845] p-8 shadow-2xl transition-all duration-700 md:flex-row md:items-center md:p-12 ${
             ctaVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
           }`}
         >
           <div className="max-w-xl">
-            <h2 className="text-[clamp(1.6rem,2.8vw,2.2rem)] font-extrabold tracking-tight text-slate-900">
+            <h2 className="text-[clamp(1.6rem,2.8vw,2.2rem)] font-extrabold tracking-tight text-white [font-family:var(--font-display)]">
               Ready to explore every room or list a home?
             </h2>
-            <p className="mt-2 text-[16px] text-slate-600">
-              Enter the full 3D house walkthrough above or browse our live approved listings right now.
+            <p className="mt-2 text-[16px] text-slate-200">
+              Launch the interactive 3D house walkthrough above or search all verified properties right now.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">

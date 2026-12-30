@@ -365,9 +365,9 @@ export default function SearchResultsPage() {
                     key={a}
                     type="button"
                     onClick={() => toggleAmenity(a)}
-                    className={`px-2.5 py-1 text-[13px] font-medium transition cursor-pointer ${
+                    className={`rounded-full px-3 py-1 text-[13px] font-medium transition cursor-pointer ${
                       draft.amenities.includes(a)
-                        ? 'bg-tobacco text-paper'
+                        ? 'bg-ochre text-white'
                         : 'bg-paper text-espresso hover:bg-paper-deep'
                     }`}
                   >
@@ -379,7 +379,7 @@ export default function SearchResultsPage() {
 
             <button
               type="submit"
-              className="w-full bg-olive py-3 text-[15px] font-semibold text-paper hover:bg-olive-dark cursor-pointer"
+              className="w-full rounded-xl bg-olive py-3 text-[15px] font-semibold text-white hover:bg-olive-dark cursor-pointer"
             >
               Apply filters
             </button>

@@ -1,4 +1,4 @@
-// All 38 Tamil Nadu Districts with real coordinates and realistic Rent & Sale sample properties.
+﻿// All 38 Tamil Nadu Districts with real coordinates and realistic Rent & Sale sample properties.
 // Uses verified architectural photography & authentic nearby landmark names.
 
 // All 15 verified HTTP-200 architectural & interior photos

@@ -29,6 +29,9 @@ const sampleProperties = (owner1, owner2) => [
     images: ['/images/arch-1081.jpg', '/images/arch-954.jpg'],
     status: 'approved',
     virtualTour: {
+      enabled: true,
+      virtualTourTitle: 'Sunlit 2 BHK Interactive 3D & 360° Tour',
+      virtualTourDescription: 'Walk through the living hall, kitchen, master suite, and balcony.',
       captureMode: 'both',
       captureReadiness: 'ready_for_conversion',
       floorCount: 1,
@@ -42,6 +45,28 @@ const sampleProperties = (owner1, owner2) => [
       referenceScaleMeters: 2.1,
       preferredOutputFormat: 'glb',
       captureNotes: 'Morning east light avoids harsh shadows near the balcony sliding door. Keep tripod level at 1.5m.',
+      panoramas: [
+        {
+          panoramaId: 'seed-pano-1-living',
+          imageUrl: '/images/arch-1081.jpg',
+          originalFileName: 'arch-1081.jpg',
+          format: 'jpg',
+          roomName: 'Living Room 360°',
+          roomDescription: 'Corner daylight view of living & balcony access.',
+          isPrimary: true,
+          displayOrder: 0,
+        },
+        {
+          panoramaId: 'seed-pano-1-suite',
+          imageUrl: '/images/arch-954.jpg',
+          originalFileName: 'arch-954.jpg',
+          format: 'jpg',
+          roomName: 'Master Bedroom 360°',
+          roomDescription: 'Quiet suite with cross-ventilation windows.',
+          isPrimary: false,
+          displayOrder: 1,
+        },
+      ],
       rooms: [
         {
           name: 'Living Room',
@@ -100,8 +125,11 @@ const sampleProperties = (owner1, owner2) => [
     images: ['/images/arch-954.jpg', '/images/arch-887.jpg'],
     status: 'approved',
     virtualTour: {
-      captureMode: 'model_3d',
-      captureReadiness: 'needs_capture',
+      enabled: true,
+      virtualTourTitle: 'Courtyard Villa 3D Duplex Tour',
+      virtualTourDescription: 'Explore both floors, open staircase atrium, and landscaped garden.',
+      captureMode: 'both',
+      captureReadiness: 'ready_for_conversion',
       floorCount: 2,
       ceilingHeightFt: 11,
       compassHeadingDeg: 180,
@@ -113,6 +141,18 @@ const sampleProperties = (owner1, owner2) => [
       referenceScaleMeters: 2.4,
       preferredOutputFormat: 'gltf',
       captureNotes: 'Include staircase transition between ground and first floor so both levels align cleanly.',
+      panoramas: [
+        {
+          panoramaId: 'seed-pano-2-courtyard',
+          imageUrl: '/images/arch-954.jpg',
+          originalFileName: 'arch-954.jpg',
+          format: 'jpg',
+          roomName: 'Courtyard Living 360°',
+          roomDescription: 'Open villa hall and landscaped garden terrace.',
+          isPrimary: true,
+          displayOrder: 0,
+        },
+      ],
       rooms: [
         {
           name: 'Double-Height Foyer',
@@ -160,7 +200,10 @@ const sampleProperties = (owner1, owner2) => [
     images: ['/images/arch-887.jpg'],
     status: 'approved',
     virtualTour: {
-      captureMode: 'panorama_360',
+      enabled: true,
+      virtualTourTitle: 'Furnished Studio 3D & Panorama Tour',
+      virtualTourDescription: 'Full studio layout with study nook and kitchenette.',
+      captureMode: 'both',
       captureReadiness: 'ready_for_conversion',
       floorCount: 1,
       ceilingHeightFt: 9.5,
@@ -172,6 +215,18 @@ const sampleProperties = (owner1, owner2) => [
       referenceScaleMeters: 1.9,
       preferredOutputFormat: 'equirectangular_jpg',
       captureNotes: 'Single center panorama covers main studio; second node recommended for kitchenette.',
+      panoramas: [
+        {
+          panoramaId: 'seed-pano-3-studio',
+          imageUrl: '/images/arch-887.jpg',
+          originalFileName: 'arch-887.jpg',
+          format: 'jpg',
+          roomName: 'Main Studio 360°',
+          roomDescription: 'Compact studio suite with natural light.',
+          isPrimary: true,
+          displayOrder: 0,
+        },
+      ],
       rooms: [
         {
           name: 'Main Studio',
@@ -208,11 +263,62 @@ const sampleProperties = (owner1, owner2) => [
     images: ['/images/arch-620.jpg'],
     status: 'approved',
     virtualTour: {
-      captureMode: 'none',
-      captureReadiness: 'not_started',
+      enabled: true,
+      virtualTourTitle: 'Classic 3 BHK House 3D Walkthrough',
+      virtualTourDescription: 'Ground-level courtyard home with spacious living hall, kitchen, and three bedrooms.',
+      captureMode: 'both',
+      captureReadiness: 'ready_for_conversion',
       floorCount: 1,
       ceilingHeightFt: 10,
-      rooms: [],
+      compassHeadingDeg: 135,
+      captureDevice: '360_camera',
+      lightingCondition: 'natural_daylight',
+      imageFormat: '2:1_equirectangular',
+      preferredOutputFormat: 'glb',
+      panoramas: [
+        {
+          panoramaId: 'seed-pano-4-hall',
+          imageUrl: '/images/arch-620.jpg',
+          originalFileName: 'arch-620.jpg',
+          format: 'jpg',
+          roomName: 'Central Courtyard & Hall',
+          roomDescription: 'Tree-shaded residential home sit-out and main living room.',
+          isPrimary: true,
+          displayOrder: 0,
+        },
+      ],
+      rooms: [
+        {
+          name: 'Living Hall',
+          roomType: 'living_room',
+          floorLevel: 0,
+          lengthFt: 20,
+          widthFt: 15,
+          heightFt: 10,
+          entryAngleDeg: 0,
+          connectedRooms: ['Dining & Kitchen', 'Master Bedroom', 'Courtyard'],
+        },
+        {
+          name: 'Dining & Kitchen',
+          roomType: 'kitchen',
+          floorLevel: 0,
+          lengthFt: 14,
+          widthFt: 11,
+          heightFt: 10,
+          entryAngleDeg: 90,
+          connectedRooms: ['Living Hall'],
+        },
+        {
+          name: 'Master Bedroom',
+          roomType: 'bedroom',
+          floorLevel: 0,
+          lengthFt: 14,
+          widthFt: 12,
+          heightFt: 10,
+          entryAngleDeg: 180,
+          connectedRooms: ['Living Hall'],
+        },
+      ],
     },
   },
   {
@@ -236,8 +342,11 @@ const sampleProperties = (owner1, owner2) => [
     images: ['/images/arch-618.jpg'],
     status: 'approved',
     virtualTour: {
-      captureMode: 'panorama_360',
-      captureReadiness: 'needs_capture',
+      enabled: true,
+      virtualTourTitle: '2 BHK Townhouse 3D & Panorama Tour',
+      virtualTourDescription: 'Two-level townhouse walkthrough covering living room and terrace.',
+      captureMode: 'both',
+      captureReadiness: 'ready_for_conversion',
       floorCount: 2,
       ceilingHeightFt: 10,
       compassHeadingDeg: 270,
@@ -246,7 +355,40 @@ const sampleProperties = (owner1, owner2) => [
       imageFormat: '2:1_equirectangular',
       overlapPercent: 75,
       preferredOutputFormat: 'threejs_scene',
-      rooms: [],
+      panoramas: [
+        {
+          panoramaId: 'seed-pano-5-living',
+          imageUrl: '/images/arch-618.jpg',
+          originalFileName: 'arch-618.jpg',
+          format: 'jpg',
+          roomName: 'Townhouse Living 360°',
+          roomDescription: 'Airy living space with modern interior finishes.',
+          isPrimary: true,
+          displayOrder: 0,
+        },
+      ],
+      rooms: [
+        {
+          name: 'Ground Living',
+          roomType: 'living_room',
+          floorLevel: 0,
+          lengthFt: 17,
+          widthFt: 13,
+          heightFt: 10,
+          entryAngleDeg: 0,
+          connectedRooms: ['Kitchen', 'Upper Lounge'],
+        },
+        {
+          name: 'Upper Lounge',
+          roomType: 'bedroom',
+          floorLevel: 1,
+          lengthFt: 15,
+          widthFt: 12,
+          heightFt: 10,
+          entryAngleDeg: 180,
+          connectedRooms: ['Ground Living', 'Balcony'],
+        },
+      ],
     },
   },
   {
@@ -270,6 +412,9 @@ const sampleProperties = (owner1, owner2) => [
     images: ['/images/arch-781.jpg'],
     status: 'pending',
     virtualTour: {
+      enabled: true,
+      virtualTourTitle: 'Skycrest Penthouse 3D Walkthrough',
+      virtualTourDescription: 'Wraparound sky deck, dual living halls, and 4 bedrooms.',
       captureMode: 'both',
       captureReadiness: 'ready_for_conversion',
       floorCount: 1,
@@ -282,7 +427,40 @@ const sampleProperties = (owner1, owner2) => [
       overlapPercent: 80,
       referenceScaleMeters: 2.5,
       preferredOutputFormat: 'glb',
-      rooms: [],
+      panoramas: [
+        {
+          panoramaId: 'seed-pano-6-penthouse',
+          imageUrl: '/images/arch-781.jpg',
+          originalFileName: 'arch-781.jpg',
+          format: 'jpg',
+          roomName: 'Penthouse Deck & Hall 360°',
+          roomDescription: 'Skycrest top-floor panorama.',
+          isPrimary: true,
+          displayOrder: 0,
+        },
+      ],
+      rooms: [
+        {
+          name: 'Penthouse Living',
+          roomType: 'living_room',
+          floorLevel: 0,
+          lengthFt: 26,
+          widthFt: 18,
+          heightFt: 12,
+          entryAngleDeg: 0,
+          connectedRooms: ['Sky Deck', 'Master Suite'],
+        },
+        {
+          name: 'Master Suite',
+          roomType: 'bedroom',
+          floorLevel: 0,
+          lengthFt: 18,
+          widthFt: 14,
+          heightFt: 12,
+          entryAngleDeg: 180,
+          connectedRooms: ['Penthouse Living'],
+        },
+      ],
     },
   },
 ];
@@ -343,6 +521,49 @@ const run = async () => {
       { $set: withGeo },
       { upsert: true, returnDocument: 'after' }
     );
+  }
+
+  // Ensure any user-uploaded properties already in DB also have 3D tour specs & coordinates
+  const unconfigured = await Property.find({
+    $or: [
+      { 'virtualTour.enabled': { $ne: true } },
+      { 'virtualTour.rooms': { $size: 0 } },
+      { 'location.lat': null },
+    ],
+  });
+  for (const existingProp of unconfigured) {
+    const lat = existingProp.location?.lat ?? 13.0827;
+    const lng = existingProp.location?.lng ?? 80.2707;
+    existingProp.location = { lat, lng };
+    existingProp.geoLocation = { type: 'Point', coordinates: [lng, lat] };
+    existingProp.virtualTour = {
+      ...(existingProp.virtualTour?.toObject?.() || existingProp.virtualTour || {}),
+      enabled: true,
+      captureMode:
+        existingProp.virtualTour?.captureMode && existingProp.virtualTour.captureMode !== 'none'
+          ? existingProp.virtualTour.captureMode
+          : 'both',
+      captureReadiness:
+        existingProp.virtualTour?.captureReadiness &&
+        existingProp.virtualTour.captureReadiness !== 'not_started'
+          ? existingProp.virtualTour.captureReadiness
+          : 'ready_for_conversion',
+      rooms:
+        existingProp.virtualTour?.rooms?.length > 0
+          ? existingProp.virtualTour.rooms
+          : [
+              { name: 'Living Room', roomType: 'living_room', floorLevel: 0, lengthFt: 18, widthFt: 14, heightFt: 10 },
+              { name: 'Kitchen', roomType: 'kitchen', floorLevel: 0, lengthFt: 12, widthFt: 10, heightFt: 10 },
+              { name: 'Master Bedroom', roomType: 'bedroom', floorLevel: 0, lengthFt: 14, widthFt: 12, heightFt: 10 },
+            ],
+      panoramas:
+        existingProp.virtualTour?.panoramas?.length > 0
+          ? existingProp.virtualTour.panoramas
+          : existingProp.images?.[0]
+            ? [{ panoramaId: `auto-${existingProp._id}`, imageUrl: existingProp.images[0], roomName: 'Main View 360°', isPrimary: true, displayOrder: 0 }]
+            : [],
+    };
+    await existingProp.save();
   }
 
   // Clean up any old duplicate seeded title from previous seed run

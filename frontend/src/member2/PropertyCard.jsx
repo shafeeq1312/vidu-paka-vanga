@@ -6,12 +6,10 @@ import { formatPrice, PLACEHOLDER_SVG } from './constants';
 
 export default function PropertyCard({ property, onToggleFavourite, showStatus = false }) {
   const cover = property.images?.[0] ? getMediaUrl(property.images[0]) : PLACEHOLDER_SVG;
-  const tourMode = property.virtualTour?.captureMode;
-  const hasTourSpec = tourMode && tourMode !== 'none';
 
   return (
-    <article className="group flex flex-col bg-paper-soft transition hover:bg-paper-deep">
-      <div className="relative aspect-[4/3] overflow-hidden bg-paper-deep">
+    <article className="group flex flex-col overflow-hidden rounded-2xl bg-paper-soft ring-1 ring-white/10 transition duration-300 hover:-translate-y-1 hover:ring-white/25">
+      <div className="relative aspect-[16/10] overflow-hidden bg-paper-deep">
         <Link to={`/properties/${property._id}`}>
           <img
             src={cover}
@@ -20,7 +18,7 @@ export default function PropertyCard({ property, onToggleFavourite, showStatus =
             onError={(e) => {
               e.currentTarget.src = PLACEHOLDER_SVG;
             }}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
           />
         </Link>
 
@@ -30,11 +28,9 @@ export default function PropertyCard({ property, onToggleFavourite, showStatus =
             label={property.listingType === 'rent' ? 'Rent' : 'Sale'}
           />
           {showStatus && <StatusLabel status={property.status} />}
-          {hasTourSpec && (
-            <span className="inline-flex items-center bg-ochre px-2.5 py-1 text-[12px] font-semibold leading-none text-espresso">
-              {tourMode === 'both' ? '3D & 360° ready' : tourMode === 'model_3d' ? '3D ready' : '360° ready'}
-            </span>
-          )}
+          <span className="inline-flex items-center rounded-full bg-indigo-950/85 px-2.5 py-1 text-[11px] font-semibold leading-none text-sky-200 ring-1 ring-white/20 backdrop-blur-sm">
+            3D View
+          </span>
         </div>
 
         {onToggleFavourite && (
@@ -43,8 +39,10 @@ export default function PropertyCard({ property, onToggleFavourite, showStatus =
             onClick={() => onToggleFavourite(property._id)}
             aria-label={property.isFavourite ? 'Remove from saved' : 'Save home'}
             title={property.isFavourite ? 'Remove from saved' : 'Save home'}
-            className={`absolute right-3 top-3 grid h-9 w-9 place-items-center transition cursor-pointer ${
-              property.isFavourite ? 'bg-rust text-paper' : 'bg-paper text-espresso hover:bg-ochre'
+            className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full transition cursor-pointer ${
+              property.isFavourite
+                ? 'bg-rust text-white shadow-md'
+                : 'bg-indigo-950/75 text-white ring-1 ring-white/25 hover:bg-olive'
             }`}
           >
             <Heart size={15} fill={property.isFavourite ? 'currentColor' : 'none'} />
@@ -53,28 +51,27 @@ export default function PropertyCard({ property, onToggleFavourite, showStatus =
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="text-[21px] font-semibold tabular-nums text-espresso">
-            {formatPrice(property.price, property.listingType)}
-          </div>
-          <span className="text-[13px] capitalize text-sand">{property.propertyType}</span>
+        <div className="text-[21px] font-bold tabular-nums text-white [font-family:var(--font-display)]">
+          {formatPrice(property.price, property.listingType)}
         </div>
 
         <Link
           to={`/properties/${property._id}`}
-          className="line-clamp-2 text-[17px] font-semibold leading-snug text-espresso hover:text-olive"
+          className="line-clamp-1 text-[17px] font-semibold leading-snug text-white transition hover:text-olive"
         >
           {property.title}
         </Link>
 
-        <div className="flex items-center gap-1.5 text-[14px] text-tobacco">
-          <MapPin size={14} className="shrink-0" />
+        <div className="flex items-center gap-1.5 text-[14px] text-slate-300">
+          <MapPin size={14} className="shrink-0 text-olive" />
           <span className="truncate">{property.area}, {property.city}</span>
         </div>
 
-        <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3 text-[14px] text-walnut tabular-nums">
-          <span>{property.bedrooms} bed</span>
-          <span>{property.bathrooms} bath</span>
+        <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-white/10 pt-3 text-[13px] font-medium text-slate-300 tabular-nums">
+          <span>{property.bedrooms} Bed</span>
+          <span className="text-slate-600">•</span>
+          <span>{property.bathrooms} Bath</span>
+          <span className="text-slate-600">•</span>
           <span>{property.builtUpArea} {property.areaUnit || 'sqft'}</span>
         </div>
       </div>

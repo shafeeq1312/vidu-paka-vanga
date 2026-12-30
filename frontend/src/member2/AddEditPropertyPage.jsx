@@ -286,7 +286,31 @@ export default function AddEditPropertyPage() {
 
         {/* Location */}
         <section className="space-y-5 bg-paper-soft p-6 md:p-8">
-          <h2 className="text-2xl font-semibold text-espresso">Location</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-semibold text-espresso">Location</h2>
+            <button
+              type="button"
+              onClick={() => {
+                if (!navigator.geolocation) {
+                  setError('Geolocation is not supported in this browser.');
+                  return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                  (pos) => {
+                    setForm((prev) => ({
+                      ...prev,
+                      lat: pos.coords.latitude.toFixed(6),
+                      lng: pos.coords.longitude.toFixed(6),
+                    }));
+                  },
+                  () => setError('Could not fetch GPS coordinates. Enter latitude/longitude manually.')
+                );
+              }}
+              className="bg-paper-deep px-3.5 py-2 text-[13px] font-semibold text-espresso hover:bg-sand-light cursor-pointer"
+            >
+              Use my current GPS location
+            </button>
+          </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block space-y-1 sm:col-span-2">
               <span className="text-[14px] font-medium text-espresso">Street address *</span>
@@ -321,8 +345,8 @@ export default function AddEditPropertyPage() {
                   key={amenity}
                   type="button"
                   onClick={() => toggleAmenity(amenity)}
-                  className={`px-3 py-1.5 text-[14px] font-medium transition cursor-pointer ${
-                    form.amenities.includes(amenity) ? 'bg-tobacco text-paper' : 'bg-paper text-espresso hover:bg-paper-deep'
+                  className={`rounded-full px-3 py-1.5 text-[14px] font-medium transition cursor-pointer ${
+                    form.amenities.includes(amenity) ? 'bg-ochre text-white' : 'bg-paper text-espresso hover:bg-paper-deep'
                   }`}
                 >
                   {amenity}
@@ -371,17 +395,17 @@ export default function AddEditPropertyPage() {
         </section>
 
         {/* 3D & 360° Capture Specification Inputs (No conversion performed here) */}
-        <section className="space-y-6 bg-tobacco p-6 text-paper md:p-8">
+        <section className="space-y-6 rounded-2xl bg-indigo-950/90 p-6 text-white ring-1 ring-white/15 md:p-8">
           <div>
-            <h2 className="text-2xl font-semibold text-paper">3D &amp; 360° Capture Inputs</h2>
-            <p className="mt-1 text-[15px] text-paper/80">
+            <h2 className="text-2xl font-semibold text-white">3D &amp; 360° Capture Inputs</h2>
+            <p className="mt-1 text-[15px] text-slate-200">
               Record the physical and camera properties needed to convert this house into a 3D model or 360-degree panorama later. No conversion runs inside this form.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Target tour mode</span>
+              <span className="text-[14px] text-slate-200">Target tour mode</span>
               <select
                 className={inputCls}
                 value={tour.captureMode}
@@ -392,7 +416,7 @@ export default function AddEditPropertyPage() {
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Capture readiness</span>
+              <span className="text-[14px] text-slate-200">Capture readiness</span>
               <select
                 className={inputCls}
                 value={tour.captureReadiness}
@@ -403,7 +427,7 @@ export default function AddEditPropertyPage() {
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Preferred output format</span>
+              <span className="text-[14px] text-slate-200">Preferred output format</span>
               <select
                 className={inputCls}
                 value={tour.preferredOutputFormat}
@@ -414,61 +438,61 @@ export default function AddEditPropertyPage() {
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Floor count</span>
+              <span className="text-[14px] text-slate-200">Floor count</span>
               <input type="number" min="1" max="50" className={inputCls} value={tour.floorCount} onChange={(e) => setTour({ ...tour, floorCount: e.target.value })} />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Ceiling height (ft)</span>
+              <span className="text-[14px] text-slate-200">Ceiling height (ft)</span>
               <input type="number" step="0.5" min="6" max="40" className={inputCls} value={tour.ceilingHeightFt} onChange={(e) => setTour({ ...tour, ceilingHeightFt: e.target.value })} />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Compass north heading (0–359°)</span>
+              <span className="text-[14px] text-slate-200">Compass north heading (0–359°)</span>
               <input type="number" min="0" max="359" placeholder="e.g. 90" className={inputCls} value={tour.compassHeadingDeg} onChange={(e) => setTour({ ...tour, compassHeadingDeg: e.target.value })} />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Capture device</span>
+              <span className="text-[14px] text-slate-200">Capture device</span>
               <select className={inputCls} value={tour.captureDevice} onChange={(e) => setTour({ ...tour, captureDevice: e.target.value })}>
                 {CAPTURE_DEVICES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
               </select>
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Lighting condition</span>
+              <span className="text-[14px] text-slate-200">Lighting condition</span>
               <select className={inputCls} value={tour.lightingCondition} onChange={(e) => setTour({ ...tour, lightingCondition: e.target.value })}>
                 {LIGHTING_CONDITIONS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
               </select>
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Source image format</span>
+              <span className="text-[14px] text-slate-200">Source image format</span>
               <select className={inputCls} value={tour.imageFormat} onChange={(e) => setTour({ ...tour, imageFormat: e.target.value })}>
                 {IMAGE_FORMATS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
               </select>
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Focal length (mm)</span>
+              <span className="text-[14px] text-slate-200">Focal length (mm)</span>
               <input type="number" min="1" max="200" placeholder="e.g. 14 or 24" className={inputCls} value={tour.focalLengthMm} onChange={(e) => setTour({ ...tour, focalLengthMm: e.target.value })} />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Photo overlap (%)</span>
+              <span className="text-[14px] text-slate-200">Photo overlap (%)</span>
               <input type="number" min="0" max="95" placeholder="70" className={inputCls} value={tour.overlapPercent} onChange={(e) => setTour({ ...tour, overlapPercent: e.target.value })} />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[14px] text-paper/85">Reference wall/door length (m)</span>
+              <span className="text-[14px] text-slate-200">Reference wall/door length (m)</span>
               <input type="number" step="0.1" min="0.1" placeholder="e.g. 2.1" className={inputCls} value={tour.referenceScaleMeters} onChange={(e) => setTour({ ...tour, referenceScaleMeters: e.target.value })} />
             </label>
           </div>
 
           <div className="space-y-2">
-            <span className="text-[14px] text-paper/85">2D floor plan image (optional — helps anchor room nodes)</span>
+            <span className="text-[14px] text-slate-200">2D floor plan image (optional — helps anchor room nodes)</span>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-2 bg-ochre px-4 py-2 text-[14px] font-semibold text-espresso">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-ochre px-4 py-2 text-[14px] font-semibold text-white">
                 <Upload size={14} /> {floorPlanFile ? 'Change floor plan' : 'Upload floor plan'}
                 <input
                   type="file"
@@ -477,42 +501,42 @@ export default function AddEditPropertyPage() {
                   onChange={(e) => setFloorPlanFile(e.target.files?.[0] || null)}
                 />
               </label>
-              <span className="text-[14px] text-paper/75">
+              <span className="text-[14px] text-slate-300">
                 {floorPlanFile ? floorPlanFile.name : tour.floorPlanUrl ? 'Existing floor plan attached' : 'No file selected'}
               </span>
             </div>
           </div>
 
           {/* Room-by-room spatial map */}
-          <div className="space-y-4 bg-walnut p-5">
+          <div className="space-y-4 rounded-xl bg-paper-deep p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-semibold text-paper">Room-by-room geometry</h3>
-                <p className="text-[13px] text-paper/75">
+                <h3 className="text-lg font-semibold text-white">Room-by-room geometry</h3>
+                <p className="text-[13px] text-slate-300">
                   Describe each room&apos;s size and which rooms connect through doorways.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={addRoom}
-                className="inline-flex items-center gap-1.5 bg-ochre px-3.5 py-2 text-[14px] font-semibold text-espresso cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-ochre px-3.5 py-2 text-[14px] font-semibold text-white cursor-pointer"
               >
                 <Plus size={14} /> Add room
               </button>
             </div>
 
             {tour.rooms.length === 0 ? (
-              <p className="text-[14px] text-paper/75">No rooms added yet. Click “Add room” to define measurements.</p>
+              <p className="text-[14px] text-slate-300">No rooms added yet. Click “Add room” to define measurements.</p>
             ) : (
               <div className="space-y-4">
                 {tour.rooms.map((room, idx) => (
-                  <div key={idx} className="space-y-3 bg-tobacco p-4">
+                  <div key={idx} className="space-y-3 rounded-xl bg-indigo-950 p-4 ring-1 ring-white/10">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[14px] font-semibold text-ochre">Room {idx + 1}</span>
                       <button
                         type="button"
                         onClick={() => removeRoom(idx)}
-                        className="inline-flex items-center gap-1 text-[13px] text-paper/75 hover:text-paper cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[13px] text-slate-300 hover:text-white cursor-pointer"
                       >
                         <Trash2 size={13} /> Remove
                       </button>
@@ -585,7 +609,7 @@ export default function AddEditPropertyPage() {
           </div>
 
           <label className="block space-y-1">
-            <span className="text-[14px] text-paper/85">Special capture notes (mirrors, stairs, glass doors, lighting tips)</span>
+            <span className="text-[14px] text-slate-200">Special capture notes (mirrors, stairs, glass doors, lighting tips)</span>
             <textarea
               rows={3}
               className={inputCls}

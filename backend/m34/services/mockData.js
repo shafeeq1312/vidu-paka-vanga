@@ -1,4 +1,4 @@
-// Temporary development mock data used ONLY until Member 1 (Auth) and Member 2/3 (Properties)
+﻿// Temporary development mock data used ONLY until Member 1 (Auth) and Member 2/3 (Properties)
 // are integrated. Do NOT add property CRUD, property search, or a Property Mongoose model here.
 
 export const MOCK_USERS = [

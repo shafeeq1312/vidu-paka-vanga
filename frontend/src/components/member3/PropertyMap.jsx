@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LocateFixed } from 'lucide-react';
@@ -13,14 +13,20 @@ export default function PropertyMap({
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
+  const initialCenterRef = useRef([property?.latitude || 10.3673, property?.longitude || 77.9803]);
+  const selectCallbackRef = useRef(onSelectMarkerProperty);
   const [userCoords, setUserCoords] = useState(null);
   const [locError, setLocError] = useState('');
+
+  useEffect(() => {
+    selectCallbackRef.current = onSelectMarkerProperty;
+  }, [onSelectMarkerProperty]);
 
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: [property?.latitude || 10.3673, property?.longitude || 77.9803],
+      center: initialCenterRef.current,
       zoom: 13,
       scrollWheelZoom: false,
     });
@@ -33,7 +39,16 @@ export default function PropertyMap({
     layerGroupRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
 
+    const invalidateTimer = window.setTimeout(() => map.invalidateSize(), 180);
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
+      ro = new ResizeObserver(() => map.invalidateSize());
+      ro.observe(mapContainerRef.current);
+    }
+
     return () => {
+      window.clearTimeout(invalidateTimer);
+      ro?.disconnect();
       map.remove();
       mapInstanceRef.current = null;
       layerGroupRef.current = null;
@@ -64,9 +79,7 @@ export default function PropertyMap({
         const marker = L.marker(latLng, { icon })
           .bindPopup(`<strong>${p.name}</strong><br/>${p.priceLabel} · ${p.location}`)
           .addTo(group);
-        if (onSelectMarkerProperty) {
-          marker.on('click', () => onSelectMarkerProperty(p));
-        }
+        marker.on('click', () => selectCallbackRef.current?.(p));
       });
       if (bounds.length > 0) {
         map.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
@@ -187,6 +200,15 @@ export default function PropertyMap({
             Use My Location
           </button>
           {property && (
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              onClick={() => mapInstanceRef.current?.setView([property.latitude, property.longitude], 14, { animate: true })}
+            >
+              Center Property
+            </button>
+          )}
+          {property && (
             <span>
               Coordinates: <strong>{property.latitude.toFixed(4)}</strong>,{' '}
               <strong>{property.longitude.toFixed(4)}</strong>
@@ -199,7 +221,7 @@ export default function PropertyMap({
             href={`https://www.google.com/maps/search/?api=1&query=${property.latitude},${property.longitude}`}
             target="_blank"
             rel="noopener noreferrer"
-            style={{ color: '#836442', fontWeight: 600, textDecoration: 'underline' }}
+            style={{ color: '#ff5a1f', fontWeight: 700, textDecoration: 'underline' }}
           >
             Open Property in Maps ↗
           </a>

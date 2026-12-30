@@ -129,30 +129,30 @@ export default function AdminDashboardPage() {
 
       {stats && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="bg-paper-soft p-6">
-            <div className="text-[14px] text-tobacco">Total users</div>
-            <div className="mt-1 text-4xl font-semibold tabular-nums text-espresso">{stats.totalUsers}</div>
-            <div className="mt-1 text-[13px] text-sand">{stats.suspendedUsers} suspended</div>
+          <div className="rounded-2xl bg-paper-soft p-6 ring-1 ring-white/10">
+            <div className="text-[14px] text-slate-300">Total users</div>
+            <div className="mt-1 text-4xl font-semibold tabular-nums text-white">{stats.totalUsers}</div>
+            <div className="mt-1 text-[13px] text-slate-400">{stats.suspendedUsers} suspended</div>
           </div>
-          <div className="bg-paper-soft p-6">
-            <div className="text-[14px] text-tobacco">Total listings</div>
-            <div className="mt-1 text-4xl font-semibold tabular-nums text-espresso">{stats.totalListings}</div>
-            <div className="mt-1 text-[13px] text-sand">{stats.approvedListings} live</div>
+          <div className="rounded-2xl bg-paper-soft p-6 ring-1 ring-white/10">
+            <div className="text-[14px] text-slate-300">Total listings</div>
+            <div className="mt-1 text-4xl font-semibold tabular-nums text-white">{stats.totalListings}</div>
+            <div className="mt-1 text-[13px] text-slate-400">{stats.approvedListings} live</div>
           </div>
-          <div className="bg-ochre p-6 text-espresso">
-            <div className="text-[14px] font-medium">Awaiting review</div>
+          <div className="rounded-2xl bg-ochre p-6 text-white">
+            <div className="text-[14px] font-medium text-white/90">Awaiting review</div>
             <div className="mt-1 text-4xl font-semibold tabular-nums">{stats.pendingListings}</div>
-            <div className="mt-1 text-[13px]">Needs approval</div>
+            <div className="mt-1 text-[13px] text-white/80">Needs approval</div>
           </div>
-          <div className="bg-tobacco p-6 text-paper">
-            <div className="text-[14px] text-paper/80">Open reports</div>
+          <div className="rounded-2xl bg-indigo-950 p-6 text-white ring-1 ring-white/15">
+            <div className="text-[14px] text-slate-300">Open reports</div>
             <div className="mt-1 text-4xl font-semibold tabular-nums">{stats.openReports}</div>
-            <div className="mt-1 text-[13px] text-paper/70">Flagged listings</div>
+            <div className="mt-1 text-[13px] text-slate-400">Flagged listings</div>
           </div>
         </div>
       )}
 
-      <div className="bg-paper-soft p-6 md:p-8">
+      <div className="rounded-2xl bg-paper-soft p-6 ring-1 ring-white/10 md:p-8">
         <div className="mb-6 flex flex-wrap gap-2">
           {[
             { id: 'listings', label: `Listings (${stats?.totalListings ?? 0})` },
@@ -163,8 +163,8 @@ export default function AdminDashboardPage() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`px-4 py-2 text-[15px] font-medium transition cursor-pointer ${
-                tab === item.id ? 'bg-olive text-paper' : 'bg-paper text-espresso hover:bg-paper-deep'
+              className={`rounded-xl px-4 py-2 text-[15px] font-medium transition cursor-pointer ${
+                tab === item.id ? 'bg-olive text-white' : 'bg-paper text-white hover:bg-paper-deep'
               }`}
             >
               {item.label}

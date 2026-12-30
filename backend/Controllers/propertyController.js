@@ -4,6 +4,100 @@ const Report = require('../Models/Report');
 const Notification = require('../Models/Notification');
 const { toPublicUploadUrl } = require('../Middleware/upload');
 
+const escapeRegex = (val) => String(val).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const CITY_FALLBACK_COORDS = {
+  bengaluru: { lat: 12.9716, lng: 77.5946 },
+  bangalore: { lat: 12.9716, lng: 77.5946 },
+  chennai: { lat: 13.0827, lng: 80.2707 },
+  kochi: { lat: 9.9312, lng: 76.2673 },
+  hyderabad: { lat: 17.385, lng: 78.4867 },
+  coimbatore: { lat: 11.0168, lng: 76.9558 },
+  madurai: { lat: 9.9252, lng: 78.1198 },
+  dindigul: { lat: 10.3673, lng: 77.9803 },
+  tiruchirappalli: { lat: 10.7905, lng: 78.7047 },
+  trichy: { lat: 10.7905, lng: 78.7047 },
+  salem: { lat: 11.6643, lng: 78.146 },
+  mumbai: { lat: 19.076, lng: 72.8777 },
+  pune: { lat: 18.5204, lng: 73.8567 },
+  delhi: { lat: 28.6139, lng: 77.209 },
+};
+
+const resolveCoordinates = (lat, lng, city) => {
+  const numLat = parseNumberOrNull(lat);
+  const numLng = parseNumberOrNull(lng);
+  if (numLat !== null && numLng !== null) {
+    return { lat: numLat, lng: numLng };
+  }
+  const key = String(city || '').toLowerCase().trim();
+  const matched = CITY_FALLBACK_COORDS[key];
+  return matched ? { ...matched } : { lat: 13.0827, lng: 80.2707 };
+};
+
+const buildDefaultRooms = (bedrooms = 2, propertyType = 'house', heightFt = 10) => {
+  const beds = Math.max(1, Math.min(6, Number(bedrooms) || 2));
+  const rooms = [
+    {
+      name: 'Living Room',
+      roomType: 'living_room',
+      floorLevel: 0,
+      lengthFt: 18,
+      widthFt: 14,
+      heightFt,
+      entryAngleDeg: 0,
+      connectedRooms: ['Kitchen', 'Master Bedroom', propertyType === 'villa' || propertyType === 'house' ? 'Garden Courtyard' : 'Balcony'],
+      captureNotes: 'Auto-configured interactive 3D starter node.',
+    },
+    {
+      name: 'Kitchen',
+      roomType: 'kitchen',
+      floorLevel: 0,
+      lengthFt: 12,
+      widthFt: 10,
+      heightFt,
+      entryAngleDeg: 90,
+      connectedRooms: ['Living Room', 'Dining'],
+      captureNotes: 'Open-plan modular kitchen layout.',
+    },
+    {
+      name: 'Master Bedroom',
+      roomType: 'bedroom',
+      floorLevel: beds >= 3 ? 1 : 0,
+      lengthFt: 15,
+      widthFt: 12,
+      heightFt,
+      entryAngleDeg: 180,
+      connectedRooms: ['Living Room', 'Balcony'],
+      captureNotes: 'Primary bedroom suite view.',
+    },
+  ];
+  if (beds >= 2) {
+    rooms.push({
+      name: 'Guest Bedroom',
+      roomType: 'bedroom',
+      floorLevel: beds >= 3 ? 1 : 0,
+      lengthFt: 13,
+      widthFt: 11,
+      heightFt,
+      entryAngleDeg: 270,
+      connectedRooms: ['Living Room'],
+      captureNotes: 'Secondary bedroom ready for 3D inspection.',
+    });
+  }
+  rooms.push({
+    name: propertyType === 'villa' || propertyType === 'house' ? 'Garden & Outdoor' : 'Balcony View',
+    roomType: 'balcony',
+    floorLevel: 0,
+    lengthFt: 14,
+    widthFt: 8,
+    heightFt,
+    entryAngleDeg: 45,
+    connectedRooms: ['Living Room'],
+    captureNotes: 'Exterior & daylight view.',
+  });
+  return rooms;
+};
+
 const parseJson = (value, fallback) => {
   if (value === undefined || value === null || value === '') return fallback;
   if (typeof value === 'object') return value;
@@ -155,6 +249,22 @@ const createProperty = async (req, res, next) => {
     const floorPlanUrl = floorPlanFiles[0] ? toPublicUploadUrl(floorPlanFiles[0].filename) : undefined;
     const safeStatus = status === 'draft' ? 'draft' : 'pending';
 
+    const coords = resolveCoordinates(lat, lng, city);
+    const parsedTour = parseVirtualTour(virtualTour, floorPlanUrl);
+    const guaranteedTour = {
+      ...parsedTour,
+      enabled: true,
+      captureMode: parsedTour.captureMode && parsedTour.captureMode !== 'none' ? parsedTour.captureMode : 'both',
+      captureReadiness:
+        parsedTour.captureReadiness && parsedTour.captureReadiness !== 'not_started'
+          ? parsedTour.captureReadiness
+          : 'ready_for_conversion',
+      rooms:
+        Array.isArray(parsedTour.rooms) && parsedTour.rooms.length > 0
+          ? parsedTour.rooms
+          : buildDefaultRooms(bedrooms, propertyType, parsedTour.ceilingHeightFt || 10),
+    };
+
     const property = await Property.create({
       ownerId: req.user._id,
       title,
@@ -173,12 +283,13 @@ const createProperty = async (req, res, next) => {
       address,
       city,
       area,
-      location: {
-        lat: parseNumberOrNull(lat),
-        lng: parseNumberOrNull(lng),
+      location: coords,
+      geoLocation: {
+        type: 'Point',
+        coordinates: [coords.lng, coords.lat],
       },
       images: uploadedImages,
-      virtualTour: parseVirtualTour(virtualTour, floorPlanUrl),
+      virtualTour: guaranteedTour,
       status: safeStatus,
     });
 
@@ -237,13 +348,13 @@ const getProperties = async (req, res, next) => {
           : captureMode;
     }
     if (city && String(city).trim()) {
-      filter.city = new RegExp(String(city).trim(), 'i');
+      filter.city = new RegExp(escapeRegex(city), 'i');
     }
     if (area && String(area).trim()) {
-      filter.area = new RegExp(String(area).trim(), 'i');
+      filter.area = new RegExp(escapeRegex(area), 'i');
     }
     if (q && String(q).trim()) {
-      const regex = new RegExp(String(q).trim(), 'i');
+      const regex = new RegExp(escapeRegex(q), 'i');
       filter.$or = [
         { title: regex },
         { description: regex },
@@ -277,7 +388,7 @@ const getProperties = async (req, res, next) => {
         .map((a) => a.trim())
         .filter(Boolean);
       if (requested.length > 0) {
-        filter.amenities = { $all: requested.map((a) => new RegExp(`^${a}$`, 'i')) };
+        filter.amenities = { $all: requested.map((a) => new RegExp(`^${escapeRegex(a)}$`, 'i')) };
       }
     }
 
@@ -424,9 +535,15 @@ const updateProperty = async (req, res, next) => {
     if (req.body.amenities !== undefined) property.amenities = parseAmenities(req.body.amenities);
 
     if (req.body.lat !== undefined || req.body.lng !== undefined) {
-      property.location = {
-        lat: req.body.lat !== undefined ? parseNumberOrNull(req.body.lat) : property.location?.lat ?? null,
-        lng: req.body.lng !== undefined ? parseNumberOrNull(req.body.lng) : property.location?.lng ?? null,
+      const nextCoords = resolveCoordinates(
+        req.body.lat !== undefined ? req.body.lat : property.location?.lat,
+        req.body.lng !== undefined ? req.body.lng : property.location?.lng,
+        property.city
+      );
+      property.location = nextCoords;
+      property.geoLocation = {
+        type: 'Point',
+        coordinates: [nextCoords.lng, nextCoords.lat],
       };
     }
 

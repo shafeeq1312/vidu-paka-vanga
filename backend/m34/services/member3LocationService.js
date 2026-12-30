@@ -1,4 +1,4 @@
-import {
+﻿import {
   TAMIL_NADU_DISTRICTS,
   TAMIL_NADU_PROPERTIES,
 } from './tamilNaduData.js';

@@ -1,4 +1,4 @@
-import { ENQUIRY_STATUSES, ENQUIRY_TYPES } from '../models/Enquiry.js';
+﻿import { ENQUIRY_STATUSES, ENQUIRY_TYPES } from '../models/Enquiry.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[+\d][\d\s\-()]{6,20}$/;

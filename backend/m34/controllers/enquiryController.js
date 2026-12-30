@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+import mongoose from 'mongoose';
 import Enquiry from '../models/Enquiry.js';
 import Notification from '../models/Notification.js';
 import {
@@ -5,6 +7,10 @@ import {
   validateEnquiryPayload,
 } from '../middleware/validators.js';
 import { findMockPropertyById } from '../services/mockData.js';
+
+const require = createRequire(import.meta.url);
+const RealProperty = require('../../Models/Property.js');
+const CoreNotification = require('../../Models/Notification.js');
 
 export async function createEnquiry(req, res, next) {
   try {
@@ -26,14 +32,21 @@ export async function createEnquiry(req, res, next) {
     }
 
     const mockProperty = findMockPropertyById(propertyId);
-    const recipientId =
-      (req.body.recipientId && String(req.body.recipientId).trim()) ||
-      mockProperty?.ownerId ||
-      'owner-demo-1';
-    const propertyName =
-      (req.body.propertyName && String(req.body.propertyName).trim()) ||
-      mockProperty?.name ||
-      `Property ${propertyId}`;
+    const realProperty = mongoose.isValidObjectId(propertyId)
+      ? await RealProperty.findById(propertyId).select('title ownerId').lean()
+      : null;
+
+    // Derive owner strictly from the real Property doc when it exists (prevents recipient spoofing)
+    const recipientId = realProperty?.ownerId
+      ? String(realProperty.ownerId)
+      : (req.body.recipientId && String(req.body.recipientId).trim()) ||
+        mockProperty?.ownerId ||
+        'owner-demo-1';
+    const propertyName = realProperty?.title
+      ? realProperty.title
+      : (req.body.propertyName && String(req.body.propertyName).trim()) ||
+        mockProperty?.name ||
+        `Property ${propertyId}`;
 
     const visitDate = req.body.visitDate ? String(req.body.visitDate).trim() : '';
     const visitTime = req.body.visitTime ? String(req.body.visitTime).trim() : '';
@@ -69,6 +82,17 @@ export async function createEnquiry(req, res, next) {
       enquiryId: enquiry._id,
     });
 
+    // Also notify the real Member 1 owner account so the global header badge updates
+    if (realProperty?.ownerId && mongoose.isValidObjectId(realProperty.ownerId)) {
+      await CoreNotification.create({
+        userId: realProperty.ownerId,
+        title: isVisitRequest ? 'New visit request' : 'New property enquiry',
+        message: `${enquiry.name} enquired about "${propertyName}".`,
+        type: 'info',
+        relatedPropertyId: realProperty._id,
+      }).catch(() => {});
+    }
+
     return res.status(201).json({
       success: true,
       message: isVisitRequest
@@ -87,9 +111,19 @@ export async function getSentEnquiries(req, res, next) {
       createdAt: -1,
     });
 
+    const realIds = [...new Set(enquiries.map((e) => e.propertyId).filter((id) => mongoose.isValidObjectId(id)))];
+    const realProps = realIds.length
+      ? await RealProperty.find({ _id: { $in: realIds } })
+          .select('title area city images ownerId')
+          .populate('ownerId', 'name email phone')
+          .lean()
+      : [];
+    const realPropMap = new Map(realProps.map((p) => [String(p._id), p]));
+
     const enriched = enquiries.map((doc) => {
       const obj = doc.toObject();
-      const prop = findMockPropertyById(obj.propertyId);
+      const mockProp = findMockPropertyById(obj.propertyId);
+      const realProp = realPropMap.get(String(obj.propertyId));
       const canSeeOwnerContact = [
         'Responded',
         'Accepted',
@@ -97,14 +131,15 @@ export async function getSentEnquiries(req, res, next) {
         'Completed',
       ].includes(obj.status);
 
+      const ownerSource = realProp?.ownerId;
       return {
         ...obj,
-        propertyLocation: prop?.location || '',
-        propertyImage: prop?.image || '',
+        propertyLocation: realProp ? `${realProp.area}, ${realProp.city}` : mockProp?.location || '',
+        propertyImage: realProp?.images?.[0] || mockProp?.image || '',
         ownerInfo: {
-          name: prop?.ownerName || 'Property Owner',
-          email: canSeeOwnerContact ? prop?.ownerEmail || '' : null,
-          phone: canSeeOwnerContact ? prop?.ownerPhone || '' : null,
+          name: ownerSource?.name || mockProp?.ownerName || 'Property Owner',
+          email: canSeeOwnerContact ? ownerSource?.email || mockProp?.ownerEmail || '' : null,
+          phone: canSeeOwnerContact ? ownerSource?.phone || mockProp?.ownerPhone || '' : null,
           contactShared: canSeeOwnerContact,
         },
       };
@@ -126,13 +161,20 @@ export async function getReceivedEnquiries(req, res, next) {
       createdAt: -1,
     });
 
+    const realIds = [...new Set(enquiries.map((e) => e.propertyId).filter((id) => mongoose.isValidObjectId(id)))];
+    const realProps = realIds.length
+      ? await RealProperty.find({ _id: { $in: realIds } }).select('title area city images').lean()
+      : [];
+    const realPropMap = new Map(realProps.map((p) => [String(p._id), p]));
+
     const enriched = enquiries.map((doc) => {
       const obj = doc.toObject();
-      const prop = findMockPropertyById(obj.propertyId);
+      const mockProp = findMockPropertyById(obj.propertyId);
+      const realProp = realPropMap.get(String(obj.propertyId));
       return {
         ...obj,
-        propertyLocation: prop?.location || '',
-        propertyImage: prop?.image || '',
+        propertyLocation: realProp ? `${realProp.area}, ${realProp.city}` : mockProp?.location || '',
+        propertyImage: realProp?.images?.[0] || mockProp?.image || '',
       };
     });
 
@@ -255,6 +297,17 @@ export async function updateEnquiryStatus(req, res, next) {
         type,
         enquiryId: enquiry._id,
       });
+
+      // Mirror update to Member 1's global notification bell for real JWT users
+      if (mongoose.isValidObjectId(enquiry.senderId)) {
+        await CoreNotification.create({
+          userId: enquiry.senderId,
+          title,
+          message,
+          type: status === 'Rejected' ? 'error' : status === 'Accepted' || status === 'Visit Scheduled' ? 'success' : 'info',
+          relatedPropertyId: mongoose.isValidObjectId(enquiry.propertyId) ? enquiry.propertyId : null,
+        }).catch(() => {});
+      }
     }
 
     return res.status(200).json({

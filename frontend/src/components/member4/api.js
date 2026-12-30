@@ -14,8 +14,13 @@ export function resolveAssetUrl(url) {
 
 function buildHeaders(user, extra = {}) {
   const headers = { ...extra };
-  if (user?.id) {
-    headers['x-dev-user-id'] = user.id;
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('nestview_token') : null;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const userId = user?._id || user?.id;
+  if (userId && !token) {
+    headers['x-dev-user-id'] = String(userId);
     headers['x-dev-user-name'] = user.name || '';
     headers['x-dev-user-role'] = user.role || 'buyer';
   }
@@ -30,6 +35,7 @@ async function request(path, { method = 'GET', body, user, isFormData = false } 
   const response = await fetch(`${API_BASE}${path}`, {
     method,
     headers,
+    credentials: 'include',
     body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
   });
 

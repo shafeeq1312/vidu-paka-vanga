@@ -77,17 +77,29 @@ export default function ProfilePage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/properties/new" className="bg-olive px-4 py-2 text-[14px] font-medium text-paper hover:bg-olive-dark">
+          <Link to="/properties/new" className="glass-btn-accent px-4 py-2 text-[14px] font-semibold">
             Upload House
           </Link>
-          <Link to="/saved" className="bg-paper-deep px-4 py-2 text-[14px] font-medium text-espresso hover:bg-sand-light">
-            Saved Homes
-          </Link>
-          <Link to="/my-listings" className="bg-paper-deep px-4 py-2 text-[14px] font-medium text-espresso hover:bg-sand-light">
+          <Link to="/my-listings" className="rounded-xl bg-paper-deep px-4 py-2 text-[14px] font-medium text-espresso hover:bg-sand-light">
             My Houses
           </Link>
+          <Link to="/saved" className="rounded-xl bg-paper-deep px-4 py-2 text-[14px] font-medium text-espresso hover:bg-sand-light">
+            Saved Homes
+          </Link>
+          <Link to="/enquiries" className="rounded-xl bg-paper-deep px-4 py-2 text-[14px] font-medium text-espresso hover:bg-sand-light">
+            Enquiries
+          </Link>
+          <Link to="/explore" className="rounded-xl bg-paper-deep px-4 py-2 text-[14px] font-medium text-espresso hover:bg-sand-light">
+            360° &amp; Maps
+          </Link>
+          <Link to="/studio" className="rounded-xl bg-paper-deep px-4 py-2 text-[14px] font-medium text-espresso hover:bg-sand-light">
+            AI Studio
+          </Link>
+          <Link to="/designs" className="rounded-xl bg-paper-deep px-4 py-2 text-[14px] font-medium text-espresso hover:bg-sand-light">
+            AI Designs
+          </Link>
           {user?.role === 'admin' && (
-            <Link to="/admin" className="bg-tobacco px-4 py-2 text-[14px] font-medium text-paper hover:bg-espresso">
+            <Link to="/admin" className="rounded-xl bg-ochre px-4 py-2 text-[14px] font-medium text-white hover:brightness-110">
               Admin Panel
             </Link>
           )}
@@ -95,16 +107,16 @@ export default function ProfilePage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <div className="space-y-6 bg-paper-soft p-6 md:p-8">
+        <div className="space-y-6 rounded-2xl bg-paper-soft p-6 ring-1 ring-white/10 md:p-8">
           <div className="flex items-center gap-5">
             {displayAvatar ? (
               <img
                 src={displayAvatar}
                 alt={user?.name}
-                className="h-20 w-20 object-cover"
+                className="h-20 w-20 rounded-2xl object-cover"
               />
             ) : (
-              <div className="grid h-20 w-20 place-items-center bg-tobacco text-2xl font-semibold text-paper">
+              <div className="grid h-20 w-20 place-items-center rounded-2xl bg-ochre text-2xl font-semibold text-white">
                 {initials}
               </div>
             )}

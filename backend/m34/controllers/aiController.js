@@ -1,4 +1,4 @@
-import fs from 'fs';
+﻿import fs from 'fs';
 import path from 'path';
 import InteriorDesign from '../models/InteriorDesign.js';
 import { generateInteriorDesign } from '../services/aiImageService.js';

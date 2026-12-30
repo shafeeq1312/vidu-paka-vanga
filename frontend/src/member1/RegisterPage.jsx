@@ -58,19 +58,19 @@ export default function RegisterPage() {
 
   return (
     <div className="mx-auto grid min-h-[calc(100svh-160px)] max-w-[1440px] grid-cols-1 gap-3 p-3 lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-tobacco lg:block">
+      <div className="relative hidden overflow-hidden rounded-2xl bg-indigo-950 lg:block">
         <img
           src="/images/arch-887.jpg"
           alt="White residential apartment facade with repeating balconies"
           className="h-full w-full object-cover"
         />
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-ochre px-8 py-5 text-[15px] font-medium text-espresso">
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-ochre/95 px-8 py-5 text-[15px] font-medium text-white backdrop-blur-md">
           <span>Seekers shortlist homes · Owners supply 3D capture data</span>
           <span>NestView</span>
         </div>
       </div>
 
-      <div className="flex items-center justify-center bg-paper-soft px-6 py-12 md:px-14">
+      <div className="flex items-center justify-center rounded-2xl bg-paper-soft px-6 py-12 ring-1 ring-white/10 md:px-14">
         <div className="w-full max-w-lg space-y-6">
           <div>
             <h1 className="text-[clamp(2rem,3vw,2.75rem)] font-semibold leading-tight tracking-tight text-espresso">
@@ -88,24 +88,24 @@ export default function RegisterPage() {
               <button
                 type="button"
                 onClick={() => setForm({ ...form, role: 'seeker' })}
-                className={`p-4 text-left transition cursor-pointer ${
-                  form.role === 'seeker' ? 'bg-olive text-paper' : 'bg-paper text-espresso hover:bg-paper-deep'
+                className={`rounded-xl p-4 text-left transition cursor-pointer ${
+                  form.role === 'seeker' ? 'bg-olive text-white' : 'bg-paper text-espresso hover:bg-paper-deep'
                 }`}
               >
                 <div className="text-[16px] font-semibold">Find a home</div>
-                <div className={`mt-0.5 text-[13px] ${form.role === 'seeker' ? 'text-paper/85' : 'text-tobacco'}`}>
+                <div className={`mt-0.5 text-[13px] ${form.role === 'seeker' ? 'text-white/90' : 'text-slate-300'}`}>
                   Search, save &amp; upload anytime
                 </div>
               </button>
               <button
                 type="button"
                 onClick={() => setForm({ ...form, role: 'owner' })}
-                className={`p-4 text-left transition cursor-pointer ${
-                  form.role === 'owner' ? 'bg-tobacco text-paper' : 'bg-paper text-espresso hover:bg-paper-deep'
+                className={`rounded-xl p-4 text-left transition cursor-pointer ${
+                  form.role === 'owner' ? 'bg-ochre text-white' : 'bg-paper text-espresso hover:bg-paper-deep'
                 }`}
               >
                 <div className="text-[16px] font-semibold">List a property</div>
-                <div className={`mt-0.5 text-[13px] ${form.role === 'owner' ? 'text-paper/85' : 'text-tobacco'}`}>
+                <div className={`mt-0.5 text-[13px] ${form.role === 'owner' ? 'text-white/90' : 'text-slate-300'}`}>
                   Upload &amp; add 3D specs
                 </div>
               </button>

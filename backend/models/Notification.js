@@ -1,57 +1,41 @@
-import mongoose from 'mongoose';
+﻿const mongoose = require('mongoose');
 
 const notificationSchema = new mongoose.Schema(
   {
     userId: {
-      type: String,
-      required: [true, 'userId is required'],
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
       index: true,
-      trim: true,
     },
     title: {
       type: String,
-      required: [true, 'Notification title is required'],
+      required: true,
       trim: true,
+      maxlength: 140,
     },
     message: {
       type: String,
-      required: [true, 'Notification message is required'],
+      required: true,
       trim: true,
+      maxlength: 500,
     },
     type: {
       type: String,
-      enum: [
-        'enquiry_received',
-        'enquiry_response',
-        'visit_accepted',
-        'visit_rejected',
-        'post_visit_feedback',
-      ],
-      required: true,
+      enum: ['info', 'success', 'warning', 'error'],
+      default: 'info',
     },
-    enquiryId: {
+    relatedPropertyId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Enquiry',
+      ref: 'Property',
       default: null,
     },
     isRead: {
       type: Boolean,
       default: false,
     },
-    createdAt: {
-      type: Date,
-      default: Date.now,
-    },
   },
-  {
-    versionKey: false,
-  }
+  { timestamps: true }
 );
 
-const Notification = mongoose.model(
-  'Member4Notification',
-  notificationSchema,
-  'member4_notifications'
-);
-
-export default Notification;
+module.exports = mongoose.model('Notification', notificationSchema);

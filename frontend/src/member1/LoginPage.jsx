@@ -38,19 +38,19 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto grid min-h-[calc(100svh-160px)] max-w-[1440px] grid-cols-1 gap-3 p-3 lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-tobacco lg:block">
+      <div className="relative hidden overflow-hidden rounded-2xl bg-indigo-950 lg:block">
         <img
           src="/images/arch-954.jpg"
           alt="Minimalist white wall opening onto a sunlit staircase"
           className="h-full w-full object-cover"
         />
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-tobacco px-8 py-5 text-[15px] text-paper">
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-indigo-950/90 px-8 py-5 text-[15px] text-white backdrop-blur-md">
           <span>Residential listings &amp; spatial dossiers</span>
           <span>NestView</span>
         </div>
       </div>
 
-      <div className="flex items-center justify-center bg-paper-soft px-6 py-12 md:px-14">
+      <div className="flex items-center justify-center rounded-2xl bg-paper-soft px-6 py-12 ring-1 ring-white/10 md:px-14">
         <div className="w-full max-w-md space-y-6">
           <div>
             <h1 className="text-[clamp(2rem,3vw,2.75rem)] font-semibold leading-tight tracking-tight text-espresso">

@@ -4,6 +4,8 @@ const Report = require('../Models/Report');
 const Favourite = require('../Models/Favourite');
 const Notification = require('../Models/Notification');
 
+const escapeRegex = (val) => String(val).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // GET /api/admin/stats
 const getStats = async (req, res, next) => {
   try {
@@ -44,7 +46,7 @@ const getUsers = async (req, res, next) => {
     if (role && ['seeker', 'owner', 'admin'].includes(role)) filter.role = role;
     if (status && ['active', 'suspended'].includes(status)) filter.status = status;
     if (q) {
-      const regex = new RegExp(String(q).trim(), 'i');
+      const regex = new RegExp(escapeRegex(q), 'i');
       filter.$or = [{ name: regex }, { email: regex }, { phone: regex }];
     }
 
@@ -97,7 +99,7 @@ const getListings = async (req, res, next) => {
       filter.status = status;
     }
     if (q) {
-      const regex = new RegExp(String(q).trim(), 'i');
+      const regex = new RegExp(escapeRegex(q), 'i');
       filter.$or = [{ title: regex }, { city: regex }, { area: regex }, { address: regex }];
     }
 

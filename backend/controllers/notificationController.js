@@ -1,64 +1,44 @@
-import Notification from '../models/Notification.js';
+﻿const Notification = require('../Models/Notification');
 
-export async function getNotifications(req, res, next) {
+// GET /api/notifications
+const getMyNotifications = async (req, res, next) => {
   try {
-    const notifications = await Notification.find({ userId: req.user.id })
+    const items = await Notification.find({ userId: req.user._id })
       .sort({ createdAt: -1 })
       .limit(30);
-
-    const unreadCount = notifications.filter((n) => !n.isRead).length;
-
-    return res.status(200).json({
-      success: true,
-      unreadCount,
-      data: notifications,
+    const unreadCount = await Notification.countDocuments({
+      userId: req.user._id,
+      isRead: false,
     });
-  } catch (error) {
-    next(error);
+    return res.json({ items, unreadCount });
+  } catch (err) {
+    next(err);
   }
-}
+};
 
-export async function markNotificationRead(req, res, next) {
+// PATCH /api/notifications/:id/read
+const markAsRead = async (req, res, next) => {
   try {
-    const notification = await Notification.findById(req.params.id);
-    if (!notification) {
-      return res.status(404).json({
-        success: false,
-        message: 'Notification not found.',
-      });
-    }
-
-    if (notification.userId !== req.user.id) {
-      return res.status(403).json({
-        success: false,
-        message: 'You cannot modify this notification.',
-      });
-    }
-
-    notification.isRead = true;
-    await notification.save();
-
-    return res.status(200).json({
-      success: true,
-      data: notification,
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
-export async function markAllNotificationsRead(req, res, next) {
-  try {
-    await Notification.updateMany(
-      { userId: req.user.id, isRead: false },
-      { $set: { isRead: true } }
+    const item = await Notification.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user._id },
+      { isRead: true },
+      { new: true }
     );
-
-    return res.status(200).json({
-      success: true,
-      message: 'All notifications marked as read.',
-    });
-  } catch (error) {
-    next(error);
+    if (!item) return res.status(404).json({ message: 'Notification not found.' });
+    return res.json({ item });
+  } catch (err) {
+    next(err);
   }
-}
+};
+
+// PATCH /api/notifications/read-all
+const markAllAsRead = async (req, res, next) => {
+  try {
+    await Notification.updateMany({ userId: req.user._id, isRead: false }, { isRead: true });
+    return res.json({ message: 'All notifications marked as read.' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { getMyNotifications, markAsRead, markAllAsRead };

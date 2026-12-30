@@ -1,7 +1,55 @@
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'node:module';
+import mongoose from 'mongoose';
 import PropertyMedia from '../models/PropertyMedia.js';
 import { env } from '../config/env.js';
+
+const require = createRequire(import.meta.url);
+const RealProperty = require('../../Models/Property.js');
+
+const escapeRegex = (val) => String(val).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+async function authorizeAndResolveMediaDoc(req, id) {
+  if (mongoose.isValidObjectId(id)) {
+    const realProp = await RealProperty.findById(id);
+    if (!realProp) {
+      return { status: 404, message: 'Property not found.' };
+    }
+    const isOwner = req.user && String(realProp.ownerId) === String(req.user._id);
+    const isAdmin = req.user && req.user.role === 'admin';
+    if (!isOwner && !isAdmin) {
+      return { status: 403, message: 'Only the property owner or an administrator can modify property media.' };
+    }
+    let doc = await PropertyMedia.findOne({ propertyId: String(realProp._id) });
+    if (!doc) {
+      const lat = realProp.location?.lat ?? 13.0827;
+      const lng = realProp.location?.lng ?? 80.2707;
+      doc = await PropertyMedia.create({
+        propertyId: String(realProp._id),
+        name: realProp.title,
+        district: realProp.city,
+        area: realProp.area,
+        locationLabel: `${realProp.area}, ${realProp.city}`,
+        listingType: realProp.listingType,
+        type: realProp.propertyType,
+        bedrooms: realProp.bedrooms,
+        bathrooms: realProp.bathrooms,
+        photos: realProp.images || [],
+        latitude: lat,
+        longitude: lng,
+        geoLocation: { type: 'Point', coordinates: [lng, lat] },
+      });
+    }
+    return { doc, realProp };
+  }
+
+  const doc = await PropertyMedia.findOne({ propertyId: id });
+  if (!doc) {
+    return { status: 404, message: 'Property not found.' };
+  }
+  return { doc, realProp: null };
+}
 import {
   NEARBY_CATEGORIES,
   findNearbyPlaces,
@@ -142,7 +190,7 @@ export async function getPropertiesByDistrict(req, res, next) {
       filter.listingType = req.query.listingType;
     }
     if (req.query.area) {
-      filter.area = new RegExp(String(req.query.area), 'i');
+      filter.area = new RegExp(escapeRegex(req.query.area), 'i');
     }
 
     const docs = await PropertyMedia.find(filter);
@@ -162,7 +210,7 @@ export async function getMapProperties(req, res, next) {
     await ensureTamilNaduSeeded();
     const filter = {};
     if (req.query.district && req.query.district !== 'All') {
-      filter.district = new RegExp(`^${String(req.query.district)}$`, 'i');
+      filter.district = new RegExp(`^${escapeRegex(req.query.district)}$`, 'i');
     }
     if (req.query.listingType === 'rent' || req.query.listingType === 'sale') {
       filter.listingType = req.query.listingType;
@@ -329,7 +377,7 @@ export async function listPropertiesWithDistance(req, res, next) {
 
     const filter = {};
     if (district && district.toLowerCase() !== 'all') {
-      filter.district = new RegExp(`^${district}$`, 'i');
+      filter.district = new RegExp(`^${escapeRegex(district)}$`, 'i');
     }
     const area = req.query.area ? String(req.query.area).trim() : '';
     if (area && area.toLowerCase() !== 'all') {
@@ -491,10 +539,11 @@ export async function getPropertyMedia(req, res, next) {
 export async function uploadPanoramaMedia(req, res, next) {
   try {
     await ensureTamilNaduSeeded();
-    const doc = await PropertyMedia.findOne({ propertyId: req.params.id });
-    if (!doc) {
-      return res.status(404).json({ success: false, message: 'Property not found.' });
+    const resolved = await authorizeAndResolveMediaDoc(req, req.params.id);
+    if (resolved.status) {
+      return res.status(resolved.status).json({ success: false, message: resolved.message });
     }
+    const { doc, realProp } = resolved;
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -503,11 +552,25 @@ export async function uploadPanoramaMedia(req, res, next) {
     }
 
     const roomName = (req.body.roomName || '').trim() || 'Room 360°';
+    const imageUrl = `/uploads/member3/${req.file.filename}`;
     doc.panoramas.push({
       roomName,
-      imageUrl: `/uploads/member3/${req.file.filename}`,
+      imageUrl,
     });
     await doc.save();
+
+    if (realProp) {
+      realProp.virtualTour = realProp.virtualTour || {};
+      realProp.virtualTour.enabled = true;
+      realProp.virtualTour.panoramas = realProp.virtualTour.panoramas || [];
+      realProp.virtualTour.panoramas.push({
+        imageUrl,
+        originalFileName: req.file.originalname || '',
+        roomName,
+        isPrimary: realProp.virtualTour.panoramas.length === 0,
+      });
+      await realProp.save();
+    }
 
     return res.status(201).json({
       success: true,
@@ -522,10 +585,11 @@ export async function uploadPanoramaMedia(req, res, next) {
 export async function upload3dModelMedia(req, res, next) {
   try {
     await ensureTamilNaduSeeded();
-    const doc = await PropertyMedia.findOne({ propertyId: req.params.id });
-    if (!doc) {
-      return res.status(404).json({ success: false, message: 'Property not found.' });
+    const resolved = await authorizeAndResolveMediaDoc(req, req.params.id);
+    if (resolved.status) {
+      return res.status(resolved.status).json({ success: false, message: resolved.message });
     }
+    const { doc, realProp } = resolved;
     if (!req.file) {
       return res.status(400).json({
         success: false,
@@ -537,13 +601,28 @@ export async function upload3dModelMedia(req, res, next) {
     const format = req.file.originalname.toLowerCase().endsWith('.gltf')
       ? 'gltf'
       : 'glb';
+    const modelUrl = `/uploads/member3/${req.file.filename}`;
 
     doc.models3d.push({
       title,
-      modelUrl: `/uploads/member3/${req.file.filename}`,
+      modelUrl,
       format,
     });
     await doc.save();
+
+    if (realProp) {
+      realProp.virtualTour = realProp.virtualTour || {};
+      realProp.virtualTour.enabled = true;
+      realProp.virtualTour.models3d = realProp.virtualTour.models3d || [];
+      realProp.virtualTour.models3d.push({
+        modelUrl,
+        originalFileName: req.file.originalname || '',
+        format: format.toUpperCase(),
+        modelName: title,
+        isPrimary: realProp.virtualTour.models3d.length === 0,
+      });
+      await realProp.save();
+    }
 
     return res.status(201).json({
       success: true,
@@ -559,10 +638,11 @@ export async function deletePropertyMedia(req, res, next) {
   try {
     await ensureTamilNaduSeeded();
     const { id, mediaId } = req.params;
-    const doc = await PropertyMedia.findOne({ propertyId: id });
-    if (!doc) {
-      return res.status(404).json({ success: false, message: 'Property not found.' });
+    const resolved = await authorizeAndResolveMediaDoc(req, id);
+    if (resolved.status) {
+      return res.status(resolved.status).json({ success: false, message: resolved.message });
     }
+    const { doc, realProp } = resolved;
 
     let removedUrl = null;
     const panoIdx = doc.panoramas.findIndex((p) => String(p._id) === mediaId);
@@ -577,6 +657,20 @@ export async function deletePropertyMedia(req, res, next) {
       } else {
         return res.status(404).json({ success: false, message: 'Media item not found.' });
       }
+    }
+
+    if (realProp && removedUrl) {
+      if (Array.isArray(realProp.virtualTour?.panoramas)) {
+        realProp.virtualTour.panoramas = realProp.virtualTour.panoramas.filter(
+          (p) => p.imageUrl !== removedUrl
+        );
+      }
+      if (Array.isArray(realProp.virtualTour?.models3d)) {
+        realProp.virtualTour.models3d = realProp.virtualTour.models3d.filter(
+          (m) => m.modelUrl !== removedUrl
+        );
+      }
+      await realProp.save();
     }
 
     if (removedUrl && removedUrl.startsWith('/uploads/member3/')) {
@@ -692,7 +786,7 @@ export async function analyzeLocationMarketCost(req, res, next) {
 
     const baseFilter =
       district && district.toLowerCase() !== 'all'
-        ? { district: new RegExp(`^${district}$`, 'i') }
+        ? { district: new RegExp(`^${escapeRegex(district)}$`, 'i') }
         : {};
     const districtDocs = await PropertyMedia.find(baseFilter).limit(30);
 

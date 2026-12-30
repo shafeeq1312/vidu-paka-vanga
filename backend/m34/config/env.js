@@ -6,8 +6,8 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-dotenv.config({ path: path.resolve(__dirname, '..', '.env'), override: true });
 dotenv.config({ path: path.resolve(__dirname, '..', '..', '.env'), override: true });
+dotenv.config({ path: path.resolve(__dirname, '..', '..', '..', '.env'), override: true });
 
 export const env = {
   port: Number(process.env.PORT) || 5000,
@@ -28,8 +28,8 @@ export const env = {
   openaiApiKey: process.env.OPENAI_API_KEY || '',
   openaiImageModel: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1',
   stabilityApiKey: process.env.STABILITY_API_KEY || '',
-  uploadsDir: path.resolve(__dirname, '..', 'uploads'),
-  demoAssetsDir: path.resolve(__dirname, '..', 'public', 'demo'),
+  uploadsDir: path.resolve(__dirname, '..', '..', 'uploads'),
+  demoAssetsDir: path.resolve(__dirname, '..', '..', 'public', 'demo'),
   maxUploadBytes: 10 * 1024 * 1024, // 10MB
 };
 

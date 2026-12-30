@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, Building2, CheckCircle2, Compass, Heart, Home, Info, LogOut, Menu, Plus, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Heart, Home, Info, LogOut, Mail, Menu, Plus, Search, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from './AuthContext';
 
 export function Loading({ label = 'Loading' }) {
@@ -16,15 +16,15 @@ export function Notice({ message, variant = 'error' }) {
   if (!message) return null;
   const styles =
     variant === 'success'
-      ? 'bg-moss-soft text-olive'
+      ? 'bg-emerald-950/80 text-emerald-300 ring-1 ring-emerald-500/30'
       : variant === 'info'
-        ? 'bg-paper-deep text-espresso'
-        : 'bg-rust-soft text-rust';
+        ? 'bg-paper-deep text-espresso ring-1 ring-white/10'
+        : 'bg-rose-950/80 text-rose-200 ring-1 ring-rose-500/35';
   const Icon = variant === 'success' ? CheckCircle2 : variant === 'info' ? Info : AlertCircle;
   return (
     <div
       role={variant === 'error' ? 'alert' : 'status'}
-      className={`flex items-start gap-3 px-4 py-3 text-[15px] leading-snug ${styles}`}
+      className={`flex items-start gap-3 rounded-xl px-4 py-3 text-[15px] leading-snug ${styles}`}
     >
       <Icon size={17} className="mt-0.5 shrink-0" />
       <span>{message}</span>
@@ -33,20 +33,20 @@ export function Notice({ message, variant = 'error' }) {
 }
 
 const STATUS_STYLE = {
-  approved: 'bg-olive text-paper',
-  active: 'bg-olive text-paper',
-  resolved: 'bg-olive text-paper',
-  ready_for_conversion: 'bg-olive text-paper',
-  published: 'bg-olive text-paper',
-  rent: 'bg-olive text-paper',
-  sale: 'bg-tobacco text-paper',
-  pending: 'bg-ochre text-espresso',
-  needs_capture: 'bg-ochre text-espresso',
-  open: 'bg-ochre text-espresso',
-  rejected: 'bg-rust text-paper',
-  suspended: 'bg-rust text-paper',
-  sold: 'bg-walnut text-paper',
-  rented: 'bg-walnut text-paper',
+  approved: 'bg-emerald-600 text-white',
+  active: 'bg-emerald-600 text-white',
+  resolved: 'bg-emerald-600 text-white',
+  ready_for_conversion: 'bg-emerald-600 text-white',
+  published: 'bg-emerald-600 text-white',
+  rent: 'bg-olive text-white',
+  sale: 'bg-ochre text-white',
+  pending: 'bg-amber-400 text-slate-950',
+  needs_capture: 'bg-amber-400 text-slate-950',
+  open: 'bg-amber-400 text-slate-950',
+  rejected: 'bg-rust text-white',
+  suspended: 'bg-rust text-white',
+  sold: 'bg-slate-600 text-white',
+  rented: 'bg-slate-600 text-white',
   hidden: 'bg-paper-deep text-espresso',
   draft: 'bg-paper-deep text-espresso',
   not_started: 'bg-paper-deep text-espresso',
@@ -57,7 +57,7 @@ const STATUS_STYLE = {
 export function StatusLabel({ status, label }) {
   const cls = STATUS_STYLE[String(status).toLowerCase()] || 'bg-paper-deep text-espresso';
   return (
-    <span className={`inline-flex items-center px-2.5 py-1 text-[13px] font-medium capitalize leading-none ${cls}`}>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold capitalize leading-none ${cls}`}>
       {label || String(status).replace(/_/g, ' ')}
     </span>
   );
@@ -73,14 +73,14 @@ export function ProtectedRoute({ children, roles }) {
   if (roles && !roles.includes(user.role)) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-24">
-        <div className="bg-paper-soft p-10">
+        <div className="rounded-2xl bg-paper-soft p-10 ring-1 ring-white/10">
           <h2 className="text-3xl font-semibold text-espresso">Access restricted</h2>
           <p className="mt-3 text-base text-walnut">
             Your current role ({user.role}) does not have permission to view this page.
           </p>
           <Link
             to="/"
-            className="mt-6 inline-flex h-11 items-center bg-olive px-5 text-[15px] font-medium text-paper transition hover:bg-olive-dark"
+            className="glass-btn-accent mt-6 inline-flex h-11 items-center px-6 text-[15px] font-semibold"
           >
             Return home
           </Link>
@@ -107,32 +107,27 @@ export function Header() {
   const navCls = ({ isActive }) =>
     `inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[14px] font-semibold transition ${
       isActive
-        ? 'bg-white/85 text-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_3px_10px_rgba(15,23,42,0.08)]'
-        : 'text-slate-700 hover:bg-white/50 hover:text-slate-950'
+        ? 'bg-white/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_rgba(3,6,20,0.3)]'
+        : 'text-slate-200 hover:bg-white/10 hover:text-white'
     }`;
 
   return (
     <header className="sticky top-0 z-40 px-3 pt-2.5 pb-1 [font-family:var(--font-modern)] md:px-6">
       <div className="glass-bar mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-3 rounded-full px-3 pl-4 md:px-4 md:pl-5">
-        <Link to="/" onClick={close} className="inline-flex items-center gap-2.5 text-[17px] font-extrabold tracking-tight text-slate-900">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-slate-900/80 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
+        <Link to="/" onClick={close} className="inline-flex items-center gap-2.5 text-[18px] font-bold tracking-tight text-white [font-family:var(--font-display)]">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-orange-500 to-violet-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]">
             <Home size={15} />
           </span>
           <span>NestView</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 rounded-full bg-white/30 p-1 ring-1 ring-white/55 md:flex" aria-label="Main navigation">
+        {/* Minimal essential top navigation */}
+        <nav className="hidden items-center gap-1 rounded-full bg-white/5 p-1 ring-1 ring-white/10 md:flex" aria-label="Main navigation">
           <NavLink to="/" end className={navCls}>
             <Home size={14} /> Home
           </NavLink>
           <NavLink to="/properties" className={navCls}>
-            <Search size={14} /> Homes
-          </NavLink>
-          <NavLink to="/explore" className={navCls}>
-            <Compass size={14} /> 360° &amp; Maps
-          </NavLink>
-          <NavLink to="/studio" className={navCls}>
-            <Sparkles size={14} /> AI Studio
+            <Search size={14} /> Search
           </NavLink>
           {user && (
             <NavLink to="/saved" className={navCls}>
@@ -140,8 +135,8 @@ export function Header() {
             </NavLink>
           )}
           {user && (
-            <NavLink to="/my-listings" className={navCls}>
-              <Building2 size={14} /> My Houses
+            <NavLink to="/enquiries" className={navCls}>
+              <Mail size={14} /> Enquiries
             </NavLink>
           )}
           {user && user.role === 'admin' && (
@@ -206,9 +201,12 @@ export function Header() {
       {open && (
         <div className="glass-bar mx-auto mt-2 flex max-w-[1380px] flex-col gap-1.5 rounded-3xl p-3 md:hidden">
           <NavLink to="/" end onClick={close} className={navCls}>Home</NavLink>
-          <NavLink to="/properties" onClick={close} className={navCls}>Homes</NavLink>
+          <NavLink to="/properties" onClick={close} className={navCls}>Search Homes</NavLink>
           {user && <NavLink to="/saved" onClick={close} className={navCls}>Saved</NavLink>}
+          {user && <NavLink to="/enquiries" onClick={close} className={navCls}>Enquiries</NavLink>}
           {user && <NavLink to="/my-listings" onClick={close} className={navCls}>My Houses</NavLink>}
+          <NavLink to="/explore" onClick={close} className={navCls}>360° &amp; Maps</NavLink>
+          <NavLink to="/studio" onClick={close} className={navCls}>AI Studio</NavLink>
           <Link to="/properties/new" onClick={close} className="glass-btn-accent mt-1 py-2.5 text-center text-[14px] font-semibold">
             Upload House
           </Link>
@@ -216,8 +214,8 @@ export function Header() {
             <NavLink to="/admin" onClick={close} className={navCls}>Admin</NavLink>
           )}
           {user ? (
-            <div className="mt-1 flex items-center justify-between rounded-full bg-white/45 px-4 py-2">
-              <Link to="/profile" onClick={close} className="text-[14px] font-semibold text-slate-900">
+            <div className="mt-1 flex items-center justify-between rounded-full bg-white/10 px-4 py-2">
+              <Link to="/profile" onClick={close} className="text-[14px] font-semibold text-white">
                 {user.name} {unreadNotifications > 0 ? `(${unreadNotifications})` : ''}
               </Link>
               <button type="button" onClick={handleLogout} className="glass-btn px-3 py-1 text-[13px] font-semibold">
@@ -242,16 +240,17 @@ export function Header() {
 
 export function Footer() {
   return (
-    <footer className="bg-paper px-5 pb-8 pt-24 md:px-8">
-      <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-4 text-[14px] text-tobacco md:grid-cols-[1fr_auto_1fr] md:items-center">
-        <div>NestView residential index</div>
-        <div className="flex flex-wrap gap-6 text-espresso">
-          <Link to="/" className="hover:underline">Home</Link>
-          <Link to="/properties?listingType=rent" className="hover:underline">Rent</Link>
-          <Link to="/properties?listingType=sale" className="hover:underline">Buy</Link>
-          <Link to="/register" className="hover:underline">List a home</Link>
+    <footer className="border-t border-white/10 bg-[#060a1c] px-5 pb-8 pt-14 md:px-8">
+      <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-4 text-[14px] text-slate-400 md:grid-cols-[1fr_auto_1fr] md:items-center">
+        <div className="font-semibold text-white">NestView 3D Property Platform</div>
+        <div className="flex flex-wrap gap-5 text-slate-300">
+          <Link to="/" className="hover:text-white hover:underline">Home</Link>
+          <Link to="/properties" className="hover:text-white hover:underline">Search</Link>
+          <Link to="/explore" className="hover:text-white hover:underline">Map &amp; 360°</Link>
+          <Link to="/studio" className="hover:text-white hover:underline">AI Studio</Link>
+          <Link to="/properties/new" className="hover:text-white hover:underline">Upload House</Link>
         </div>
-        <div className="md:text-right">2026 NestView</div>
+        <div className="md:text-right">© 2026 NestView</div>
       </div>
     </footer>
   );

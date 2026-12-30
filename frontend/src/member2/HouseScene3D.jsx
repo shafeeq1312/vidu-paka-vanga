@@ -103,9 +103,9 @@ function createSkyDome() {
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      topColor: { value: new THREE.Color('#4a86c5') },
-      midColor: { value: new THREE.Color('#b9ddf7') },
-      bottomColor: { value: new THREE.Color('#f7fafd') },
+      topColor: { value: new THREE.Color('#070b24') },
+      midColor: { value: new THREE.Color('#182866') },
+      bottomColor: { value: new THREE.Color('#32195e') },
     },
     vertexShader: `
       varying vec3 vWorldPos;
@@ -294,6 +294,18 @@ function buildWalkableHouse(isLowPower) {
   addBox(root, 0.14, GH, 1.2, mat.interiorWall, 1.4, GY, 0.3, { collide: true });
   addBox(root, 0.14, GH, 1.2, mat.interiorWall, 1.4, GY, -2.6, { collide: true });
 
+  // Architectural doorway headers & oak trims for realistic enclosed ground rooms
+  addBox(root, 0.16, 0.56, 1.7, mat.interiorWall, -1.4, 2.47, 1.75); // Living doorway lintel
+  addBox(root, 0.16, 0.56, 1.7, mat.interiorWall, -1.4, 2.47, -1.35); // Study doorway lintel
+  addBox(root, 1.32, 0.56, 0.16, mat.interiorWall, -2.95, 2.47, -0.2); // Study/Living divider lintel
+  addBox(root, 0.16, 0.56, 1.7, mat.interiorWall, 1.4, 2.47, 1.75); // Dining doorway lintel
+  addBox(root, 0.16, 0.56, 1.7, mat.interiorWall, 1.4, 2.47, -1.15); // Kitchen doorway lintel
+  // Warm exterior porch beam + sconce lights beside entrance & pool patio
+  addBox(root, 2.4, 0.14, 0.95, mat.cedar, 0, 2.48, 3.65, { cast: true });
+  addBox(root, 0.32, 0.06, 0.32, mat.glowWarm, 0, 2.38, 3.65);
+  addBox(root, 0.14, 0.34, 0.08, mat.glowOrange, -1.35, 1.75, 3.28);
+  addBox(root, 0.14, 0.34, 0.08, mat.glowOrange, 1.35, 1.75, 3.28);
+
   // --- GROUND FLOOR FURNITURE ---
   // Living Room: sofa, rug, coffee table, TV console, floor lamp
   addBox(root, 2.2, 0.04, 1.7, mat.stuccoWarm, -3.2, 0.05, 1.5);
@@ -372,9 +384,20 @@ function buildWalkableHouse(isLowPower) {
     const sy = THREE.MathUtils.lerp(0.18, UPPER_Y - 0.1, t);
     addBox(root, 1.65, 0.1, 0.28, mat.oak, 0, sy, sz, { cast: true });
   }
-  // Stair glass side guard
-  addBox(root, 0.05, 0.95, 3.1, mat.glass, -0.88, 1.65, -0.7);
-  addBox(root, 0.05, 0.95, 3.1, mat.glass, 0.88, 1.65, -0.7);
+  // Angled glass panels & oak handrails following staircase slope
+  const stairLen = Math.hypot(STAIR_END_Z - STAIR_START_Z, UPPER_Y - 0.28);
+  const stairSlope = Math.atan2(UPPER_Y - 0.28, STAIR_END_Z - STAIR_START_Z);
+  for (const hx of [-0.9, 0.9]) {
+    const handrail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, stairLen), mat.oak);
+    handrail.position.set(hx, 1.05 + UPPER_Y * 0.48, (STAIR_START_Z + STAIR_END_Z) / 2);
+    handrail.rotation.x = -stairSlope;
+    root.add(handrail);
+
+    const glassSide = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.85, stairLen), mat.glass);
+    glassSide.position.set(hx, 0.62 + UPPER_Y * 0.48, (STAIR_START_Z + STAIR_END_Z) / 2);
+    glassSide.rotation.x = -stairSlope;
+    root.add(glassSide);
+  }
 
   // =========================================================================
   // UPPER FLOOR (y = 2.75 -> 5.45) — put in upperGroup for Dollhouse Cutaway!
@@ -422,9 +445,19 @@ function buildWalkableHouse(isLowPower) {
   // Bedroom 2 / Bathroom divider with doorway gap X: 1.5..2.65
   addBox(upperGroup, 2.1, UH, 0.14, mat.interiorWall, 3.75, UY, 0.2, { collide: true });
 
-  // Stairwell glass safety railing at rear stair opening (front opens straight onto Upper Hall!)
+  // Upper doorway lintel headers + warm cove glow
+  addBox(upperGroup, 0.16, 0.52, 1.65, mat.interiorWall, -1.4, UPPER_Y + UH - 0.26, 1.3);
+  addBox(upperGroup, 0.16, 0.52, 1.35, mat.interiorWall, 1.4, UPPER_Y + UH - 0.26, 1.55);
+  addBox(upperGroup, 0.16, 0.52, 1.9, mat.interiorWall, 1.4, UPPER_Y + UH - 0.26, -1.25);
+  addBox(upperGroup, 1.32, 0.52, 0.16, mat.interiorWall, 2.05, UPPER_Y + UH - 0.26, 0.2);
+
+  // Stairwell glass safety railing at rear & sides of stair opening (front opens straight onto Upper Hall!)
   addBox(upperGroup, 2.2, 0.85, 0.05, mat.glass, 0, UPPER_Y + 0.45, -2.25);
   addBox(upperGroup, 2.24, 0.05, 0.08, mat.charcoal, 0, UPPER_Y + 0.9, -2.25);
+  addBox(upperGroup, 0.05, 0.85, 3.1, mat.glass, -1.12, UPPER_Y + 0.45, -0.7, { collide: true });
+  addBox(upperGroup, 0.08, 0.05, 3.14, mat.charcoal, -1.12, UPPER_Y + 0.9, -0.7);
+  addBox(upperGroup, 0.05, 0.85, 3.1, mat.glass, 1.12, UPPER_Y + 0.45, -0.7, { collide: true });
+  addBox(upperGroup, 0.08, 0.05, 3.14, mat.charcoal, 1.12, UPPER_Y + 0.9, -0.7);
 
   // --- UPPER FLOOR FURNITURE ---
   // Master Bedroom (left wing)
@@ -651,7 +684,7 @@ const HouseScene3D = forwardRef(function HouseScene3D(
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0xecf3fa, 0.015);
+    scene.fog = new THREE.FogExp2(0x131d4c, 0.011);
     scene.add(createSkyDome());
 
     const camera = new THREE.PerspectiveCamera(
@@ -661,10 +694,10 @@ const HouseScene3D = forwardRef(function HouseScene3D(
       90
     );
 
-    // Performance-friendly lighting: 1 bright hemi + 1 sunlit key + 1 subtle fill + 1 moving room light
-    scene.add(new THREE.HemisphereLight(0xf8fbff, 0x99b0a1, 1.35));
+    // Balanced twilight skylight + crisp sunlight key + vibrant moving interior lamp
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x3b486b, 1.4));
 
-    const sun = new THREE.DirectionalLight(0xfff8eb, 1.45);
+    const sun = new THREE.DirectionalLight(0xfff5e0, 1.55);
     sun.position.set(13, 19, 14);
     if (!isLowPower) {
       sun.castShadow = true;
@@ -681,12 +714,12 @@ const HouseScene3D = forwardRef(function HouseScene3D(
     }
     scene.add(sun);
 
-    const fill = new THREE.DirectionalLight(0xcbe4ff, 0.45);
+    const fill = new THREE.DirectionalLight(0x93c5fd, 0.55);
     fill.position.set(-14, 8, -12);
     scene.add(fill);
 
-    // Single dynamic warm light that follows the user in Human View (replaces 8 costly point lights!)
-    const activeRoomLight = new THREE.PointLight(0xffdfb0, 2.8, 12, 1.4);
+    // Single dynamic warm light that follows the user smoothly in Human View
+    const activeRoomLight = new THREE.PointLight(0xffe0b2, 3.4, 14, 1.3);
     activeRoomLight.position.set(0, 2.3, 2.0);
     scene.add(activeRoomLight);
 
@@ -708,6 +741,11 @@ const HouseScene3D = forwardRef(function HouseScene3D(
       targetYaw: 0,
       targetPitch: 0.04,
       floorY: 0,
+      velX: 0,
+      velZ: 0,
+      stride: 0,
+      lastSpotCheck: 0,
+      lastSpotId: 'garden',
     };
 
     const drag = { active: false, moved: false, lastX: 0, lastY: 0 };
@@ -903,26 +941,64 @@ const HouseScene3D = forwardRef(function HouseScene3D(
         const moveZ = (keys.forward ? 1 : 0) - (keys.back ? 1 : 0);
         const moveX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
 
-        if (moveZ !== 0 || moveX !== 0) {
+        const maxSpeed = keys.fast ? 5.6 : 3.7;
+        forwardVec.set(-Math.sin(human.yaw), 0, -Math.cos(human.yaw));
+        rightVec.set(Math.cos(human.yaw), 0, -Math.sin(human.yaw));
+
+        let wishX = forwardVec.x * moveZ + rightVec.x * moveX;
+        let wishZ = forwardVec.z * moveZ + rightVec.z * moveX;
+        const wishLen = Math.hypot(wishX, wishZ);
+        if (wishLen > 0.001) {
+          wishX = (wishX / wishLen) * maxSpeed;
+          wishZ = (wishZ / wishLen) * maxSpeed;
           teleportRef.current = null;
-          const speed = (keys.fast ? 5.8 : 3.6) * dt;
-          forwardVec.set(-Math.sin(human.yaw), 0, -Math.cos(human.yaw));
-          rightVec.set(Math.cos(human.yaw), 0, -Math.sin(human.yaw));
+        }
 
-          const deltaX = (forwardVec.x * moveZ + rightVec.x * moveX) * speed;
-          const deltaZ = (forwardVec.z * moveZ + rightVec.z * moveX) * speed;
+        // Smooth velocity damping for fluid human walking (no jerky starts/stops)
+        const damp = 1 - Math.exp(-11 * dt);
+        human.velX += (wishX - human.velX) * damp;
+        human.velZ += (wishZ - human.velZ) * damp;
 
-          const resolved = resolveCollisions(human.pos.x + deltaX, human.pos.z + deltaZ, human.pos.y, colliders);
+        const speedMag = Math.hypot(human.velX, human.velZ);
+        if (speedMag > 0.03) {
+          const resolved = resolveCollisions(
+            human.pos.x + human.velX * dt,
+            human.pos.z + human.velZ * dt,
+            human.pos.y,
+            colliders
+          );
           human.pos.x = resolved.x;
           human.pos.z = resolved.z;
 
           const targetFloor = getTargetFloorY(human.pos.x, human.pos.z, human.floorY);
-          human.floorY += (targetFloor - human.floorY) * 0.18;
-          human.pos.y += (human.floorY + EYE_OFFSET - human.pos.y) * 0.18;
+          human.floorY += (targetFloor - human.floorY) * 0.22;
+          if (!isReducedMotion) human.stride += dt * 7.5 * Math.min(1, speedMag / 3.5);
+
+          // Auto-sync room selector label as user walks into a room
+          if (elapsed - human.lastSpotCheck > 0.35 && !teleportRef.current) {
+            human.lastSpotCheck = elapsed;
+            let bestId = null;
+            let bestDist = 2.65;
+            for (const s of HOUSE_SPOTS) {
+              if (Math.abs(s.pos[1] - human.pos.y) > 1.25) continue;
+              const d = Math.hypot(s.pos[0] - human.pos.x, s.pos[2] - human.pos.z);
+              if (d < bestDist) {
+                bestDist = d;
+                bestId = s.id;
+              }
+            }
+            if (bestId && bestId !== human.lastSpotId) {
+              human.lastSpotId = bestId;
+              stateRef.current.onSpotArrive?.(bestId);
+            }
+          }
         }
 
+        const bobOffset = !isReducedMotion && speedMag > 0.35 ? Math.sin(human.stride) * 0.016 : 0;
+        human.pos.y += (human.floorY + EYE_OFFSET + bobOffset - human.pos.y) * 0.22;
+
         // Move the single lightweight interior lamp gently overhead with the player
-        activeRoomLight.position.set(human.pos.x, human.pos.y + 0.8, human.pos.z);
+        activeRoomLight.position.set(human.pos.x, human.pos.y + 0.85, human.pos.z);
 
         euler.set(human.pitch, human.yaw, 0, 'YXZ');
         lookDir.set(0, 0, -1).applyEuler(euler);

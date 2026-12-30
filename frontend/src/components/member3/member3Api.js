@@ -11,7 +11,17 @@ export function resolveM3Url(url) {
 }
 
 async function m3Request(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, options);
+  const token =
+    typeof window !== 'undefined' ? window.localStorage.getItem('nestview_token') : null;
+  const headers = {
+    ...(options.headers || {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(data?.message || `Request failed (${response.status})`);
