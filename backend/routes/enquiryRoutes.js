@@ -1,4 +1,5 @@
 import express from 'express';
+import { createRequire } from 'module';
 import {
   createEnquiry,
   getEnquiryById,
@@ -8,13 +9,16 @@ import {
   updateEnquiryStatus,
 } from '../controllers/enquiryController.js';
 
+const require = createRequire(import.meta.url);
+const { protect } = require('../Middleware/auth.js');
+
 const router = express.Router();
 
-router.post('/properties/:id/enquiries', createEnquiry);
-router.get('/enquiries/sent', getSentEnquiries);
-router.get('/enquiries/received', getReceivedEnquiries);
-router.get('/enquiries/:id', getEnquiryById);
-router.patch('/enquiries/:id/status', updateEnquiryStatus);
-router.post('/enquiries/:id/feedback', submitPostVisitFeedback);
+router.post('/properties/:id/enquiries', protect, createEnquiry);
+router.get('/enquiries/sent', protect, getSentEnquiries);
+router.get('/enquiries/received', protect, getReceivedEnquiries);
+router.get('/enquiries/:id', protect, getEnquiryById);
+router.patch('/enquiries/:id/status', protect, updateEnquiryStatus);
+router.post('/enquiries/:id/feedback', protect, submitPostVisitFeedback);
 
 export default router;

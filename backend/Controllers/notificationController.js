@@ -1,4 +1,4 @@
-const Notification = require('../Models/Notification');
+﻿const Notification = require('../Models/M1Notification');
 
 // GET /api/notifications
 const getMyNotifications = async (req, res, next) => {

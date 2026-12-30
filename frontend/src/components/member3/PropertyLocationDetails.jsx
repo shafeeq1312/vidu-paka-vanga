@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Droplets,
+  Heart,
   Mail,
   MapPin,
   Maximize,
@@ -18,6 +19,14 @@ import {
   User,
   Zap,
 } from 'lucide-react';
+import { apiRequest } from '../../shared/api';
+import { useAuth } from '../../shared/AuthContext';
+import {
+  isExplorePropertySaved,
+  isMongoObjectId,
+  subscribeSavedExplore,
+  toggleSavedExploreProperty,
+} from '../../shared/savedExplore';
 import PropertyMap from './PropertyMap.jsx';
 import NearbyPlacesPanel from './NearbyPlacesPanel.jsx';
 import PanoramaViewer from './PanoramaViewer.jsx';
@@ -100,11 +109,70 @@ export default function PropertyLocationDetails({
   statusMsg,
 }) {
   const detailsTopRef = useRef(null);
+  const { user } = useAuth();
+  const userId = user?._id || user?.id || null;
   const [activeDetailTab, setActiveDetailTab] = useState('overview');
   const [syncedRoomName, setSyncedRoomName] = useState('');
+  const [focusedPlace, setFocusedPlace] = useState(null);
+  const [isSaved, setIsSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const propId = String(property?.id || '');
+    if (!propId) return undefined;
+    let cancelled = false;
+
+    const syncState = () => {
+      if (!isMongoObjectId(propId) || !userId) {
+        setIsSaved(isExplorePropertySaved(propId, userId));
+      }
+    };
+    syncState();
+    const unsub = subscribeSavedExplore(syncState);
+
+    if (isMongoObjectId(propId) && userId) {
+      apiRequest('/api/users/me/favourites')
+        .then((data) => {
+          if (cancelled) return;
+          setIsSaved((data.items || []).some((p) => String(p._id) === propId));
+        })
+        .catch(() => {
+          if (!cancelled) setIsSaved(isExplorePropertySaved(propId, userId));
+        });
+    }
+
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [property?.id, userId]);
+
+  const handleToggleSave = async () => {
+    const propId = String(property?.id || '');
+    if (!propId || saving) return;
+
+    if (isMongoObjectId(propId) && userId) {
+      setSaving(true);
+      const prev = isSaved;
+      setIsSaved(!prev);
+      try {
+        await apiRequest(`/api/properties/${propId}/favourite`, { method: 'POST' });
+        window.dispatchEvent(new CustomEvent('nestview:saved-changed'));
+      } catch {
+        setIsSaved(prev);
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
+    const { saved } = toggleSavedExploreProperty(property, userId);
+    setIsSaved(saved);
+  };
 
   useEffect(() => {
     setSyncedRoomName('');
+    setFocusedPlace(null);
     setActiveDetailTab('overview');
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;
@@ -119,20 +187,26 @@ export default function PropertyLocationDetails({
   return (
     <div className="m3-wrap fade-up" ref={detailsTopRef}>
       <div
+        className="m3-breadcrumb-pill"
         style={{
           fontSize: '0.8rem',
-          color: 'var(--ink-muted, #8a7f72)',
-          display: 'flex',
+          color: '#475569',
+          display: 'inline-flex',
           alignItems: 'center',
           gap: 6,
           flexWrap: 'wrap',
+          padding: '6px 14px',
+          borderRadius: 999,
+          background: 'rgba(255, 255, 255, 0.9)',
+          border: '1px solid rgba(203, 213, 225, 0.8)',
+          width: 'fit-content',
         }}
       >
         <span>Tamil Nadu Homes</span>
         <span>/</span>
         <span>{property.district || selectedDistrict}</span>
         <span>/</span>
-        <strong style={{ color: 'var(--ink-primary, #1c1917)' }}>{property.name}</strong>
+        <strong style={{ color: '#0f172a' }}>{property.name}</strong>
       </div>
       <div
         style={{
@@ -149,6 +223,33 @@ export default function PropertyLocationDetails({
         </button>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={handleToggleSave}
+            disabled={saving}
+            className="btn btn-sm m3-save-btn"
+            aria-label={isSaved ? 'Remove from saved' : 'Save property'}
+            style={
+              isSaved
+                ? {
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    background: '#e11d48',
+                    color: '#fff',
+                    border: '1px solid #e11d48',
+                    boxShadow: '0 8px 20px rgba(225, 29, 72, 0.28)',
+                  }
+                : {
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }
+            }
+          >
+            <Heart size={14} fill={isSaved ? 'currentColor' : 'none'} />
+            {isSaved ? 'Saved' : 'Save Property'}
+          </button>
           {onDesignProperty && property.listingType === 'sale' && (
             <button
               type="button"
@@ -222,7 +323,7 @@ export default function PropertyLocationDetails({
             </p>
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '1.65rem', fontWeight: 700, color: '#836442' }}>
+            <div className="m3-price-label" style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--ink-primary)' }}>
               {property.priceLabel}
             </div>
             <div style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
@@ -248,31 +349,31 @@ export default function PropertyLocationDetails({
           >
             <div className="m3-nearby-item" style={{ padding: '10px 14px' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
-                <BedDouble size={16} style={{ color: '#9c7a54' }} />
+                <BedDouble size={16} style={{ color: '#1d5b8c' }} />
                 <strong>{property.bedrooms} Bedrooms</strong>
               </span>
             </div>
             <div className="m3-nearby-item" style={{ padding: '10px 14px' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
-                <Bath size={16} style={{ color: '#9c7a54' }} />
+                <Bath size={16} style={{ color: '#1d5b8c' }} />
                 <strong>{property.bathrooms} Bathrooms</strong>
               </span>
             </div>
             <div className="m3-nearby-item" style={{ padding: '10px 14px' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
-                <Maximize size={16} style={{ color: '#9c7a54' }} />
+                <Maximize size={16} style={{ color: '#1d5b8c' }} />
                 <strong>{property.areaSqft}</strong>
               </span>
             </div>
             <div className="m3-nearby-item" style={{ padding: '10px 14px' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
-                <Car size={16} style={{ color: '#9c7a54' }} />
+                <Car size={16} style={{ color: '#1d5b8c' }} />
                 <strong>{property.parking}</strong>
               </span>
             </div>
             <div className="m3-nearby-item" style={{ padding: '10px 14px' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
-                <Sparkles size={16} style={{ color: '#9c7a54' }} />
+                <Sparkles size={16} style={{ color: '#1d5b8c' }} />
                 <strong>{property.facing} · {property.furnishing}</strong>
               </span>
             </div>
@@ -319,14 +420,15 @@ export default function PropertyLocationDetails({
             gap: 16,
             marginTop: 22,
             paddingTop: 20,
-            borderTop: '1px solid var(--border-soft, #e6ded1)',
+            borderTop: '1px solid var(--border-soft, #e2e8f0)',
           }}
         >
           {/* Utilities & House Specifications */}
           <div
+            className="m3-info-panel"
             style={{
-              background: '#faf7f2',
-              border: '1px solid var(--border-soft, #e6ded1)',
+              background: 'rgba(240, 249, 255, 0.72)',
+              border: '1px solid var(--border-soft, #e2e8f0)',
               borderRadius: 16,
               padding: 18,
             }}
@@ -337,7 +439,7 @@ export default function PropertyLocationDetails({
                 fontWeight: 700,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
-                color: '#836442',
+                color: 'var(--ink-primary)',
                 marginBottom: 12,
               }}
             >
@@ -362,7 +464,7 @@ export default function PropertyLocationDetails({
               </div>
 
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: '0.85rem' }}>
-                <Building2 size={16} style={{ color: '#9c7a54', flexShrink: 0, marginTop: 2 }} />
+                <Building2 size={16} style={{ color: '#1d5b8c', flexShrink: 0, marginTop: 2 }} />
                 <div>
                   <span style={{ color: 'var(--ink-muted)' }}>Floors &amp; Age: </span>
                   <strong>{specs.floorInfo} · {specs.ageStatus}</strong>
@@ -383,9 +485,10 @@ export default function PropertyLocationDetails({
 
           {/* Owner Contact Details */}
           <div
+            className="m3-info-panel"
             style={{
-              background: '#faf7f2',
-              border: '1px solid var(--border-soft, #e6ded1)',
+              background: 'rgba(240, 249, 255, 0.72)',
+              border: '1px solid var(--border-soft, #e2e8f0)',
               borderRadius: 16,
               padding: 18,
               display: 'flex',
@@ -410,7 +513,7 @@ export default function PropertyLocationDetails({
                     fontWeight: 700,
                     letterSpacing: '0.08em',
                     textTransform: 'uppercase',
-                    color: '#836442',
+                    color: 'var(--ink-primary)',
                   }}
                 >
                   Property Owner Contact
@@ -422,21 +525,21 @@ export default function PropertyLocationDetails({
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.88rem' }}>
-                  <User size={15} style={{ color: '#9c7a54', flexShrink: 0 }} />
+                  <User size={15} style={{ color: '#1d5b8c', flexShrink: 0 }} />
                   <strong>{specs.ownerName}</strong>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.85rem' }}>
-                  <Phone size={15} style={{ color: '#9c7a54', flexShrink: 0 }} />
+                  <Phone size={15} style={{ color: '#1d5b8c', flexShrink: 0 }} />
                   <a href={`tel:${specs.ownerPhone.replace(/\s+/g, '')}`} style={{ fontWeight: 600 }}>
                     {specs.ownerPhone}
                   </a>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.85rem' }}>
-                  <Mail size={15} style={{ color: '#9c7a54', flexShrink: 0 }} />
+                  <Mail size={15} style={{ color: '#1d5b8c', flexShrink: 0 }} />
                   <span>{specs.ownerEmail}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-                  <Clock size={14} style={{ color: '#9c7a54', flexShrink: 0 }} />
+                  <Clock size={14} style={{ color: '#1d5b8c', flexShrink: 0 }} />
                   <span>Visit Hours: {specs.visitingHours}</span>
                 </div>
               </div>
@@ -502,14 +605,20 @@ export default function PropertyLocationDetails({
           <PropertyMap
             property={property}
             nearbyPlaces={nearbyPlaces}
+            focusedPlace={focusedPlace}
             radiusKm={radiusKm}
           />
           <NearbyPlacesPanel
             category={nearbyCategory}
-            onCategoryChange={onNearbyCategoryChange}
+            onCategoryChange={(cat) => {
+              setFocusedPlace(null);
+              onNearbyCategoryChange(cat);
+            }}
             radiusKm={radiusKm}
             onRadiusChange={onRadiusChange}
             places={nearbyPlaces}
+            focusedPlace={focusedPlace}
+            onSelectPlace={(p) => setFocusedPlace(p)}
             source={nearbySource}
             loading={loadingNearby}
           />

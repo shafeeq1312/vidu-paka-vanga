@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { apiRequest, getMediaUrl } from '../shared/api';
 import { useAuth } from '../shared/AuthContext';
+import { useTheme } from '../shared/ThemeContext';
+import { useWeather } from '../shared/WeatherContext';
 import { Loading, Notice } from '../shared/ui';
 import { formatPrice, PLACEHOLDER_SVG } from './constants';
 
@@ -85,6 +87,9 @@ function useReveal(threshold = 0.14) {
 
 export default function HomePage() {
   const { user } = useAuth();
+  const { isDark } = useTheme();
+  const { mood } = useWeather();
+  const useLightHeroText = isDark || mood === 'night' || mood === 'rain';
   const navigate = useNavigate();
   const sceneRef = useRef(null);
 
@@ -185,7 +190,7 @@ export default function HomePage() {
     const qs = new URLSearchParams();
     if (query.trim()) qs.set('q', query.trim());
     if (listingType) qs.set('listingType', listingType);
-    navigate(`/properties?${qs.toString()}`);
+    navigate(qs.toString() ? `/explore?${qs.toString()}` : '/explore');
   };
 
   const handleToggleFav = async (propertyId) => {
@@ -233,7 +238,23 @@ export default function HomePage() {
           {!expanded && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#f4f8fc]/90 via-[#f4f8fc]/55 to-transparent lg:via-[#f4f8fc]/30"
+              className={`pointer-events-none absolute inset-0 transition-colors duration-700 ${
+                mood === 'night'
+                  ? 'bg-gradient-to-r from-[#060f1d]/92 via-[#09182c]/58 to-transparent lg:via-[#09182c]/34'
+                  : mood === 'rain'
+                  ? 'bg-gradient-to-r from-[#1e293b]/88 via-[#334155]/52 to-transparent lg:via-[#334155]/28'
+                  : mood === 'sunset'
+                  ? isDark
+                    ? 'bg-gradient-to-r from-[#2b1730]/88 via-[#4a2634]/48 to-transparent lg:via-[#4a2634]/24'
+                    : 'bg-gradient-to-r from-[#fff3e4]/88 via-[#ffe4c4]/48 to-transparent lg:via-[#ffe4c4]/22'
+                  : mood === 'morning'
+                  ? isDark
+                    ? 'bg-gradient-to-r from-[#0a1829]/88 via-[#11243b]/52 to-transparent lg:via-[#11243b]/26'
+                    : 'bg-gradient-to-r from-[#fff7eb]/90 via-[#f0f7fc]/50 to-transparent lg:via-[#f0f7fc]/24'
+                  : isDark
+                  ? 'bg-gradient-to-r from-[#07101c]/90 via-[#0a1829]/52 to-transparent lg:via-[#0a1829]/28'
+                  : 'bg-gradient-to-r from-[#f4f8fc]/90 via-[#f4f8fc]/55 to-transparent lg:via-[#f4f8fc]/30'
+              }`}
             />
           )}
 
@@ -393,11 +414,27 @@ export default function HomePage() {
                 <span>Interactive 3D Real Estate World</span>
               </div>
 
-              <h1 className="text-[clamp(2.35rem,4.6vw,4.15rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-slate-900">
+              <h1
+                className={`text-[clamp(2.35rem,4.6vw,4.15rem)] font-extrabold leading-[1.05] tracking-[-0.03em] transition-colors duration-500 ${
+                  useLightHeroText
+                    ? 'text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.45)]'
+                    : mood === 'sunset'
+                    ? 'text-[#2c1527]'
+                    : 'text-slate-900'
+                }`}
+              >
                 Find Your Perfect Place to Call Home
               </h1>
 
-              <p className="max-w-lg text-[17px] font-medium leading-relaxed text-slate-700 md:text-[18px]">
+              <p
+                className={`max-w-lg text-[17px] font-medium leading-relaxed transition-colors duration-500 md:text-[18px] ${
+                  useLightHeroText
+                    ? 'text-sky-100/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.35)]'
+                    : mood === 'sunset'
+                    ? 'text-[#4a2634]'
+                    : 'text-slate-700'
+                }`}
+              >
                 Search real houses and apartments for rent or sale—then click the sunlit 3D house behind this screen to expand it and walk through every room.
               </p>
 
@@ -450,18 +487,39 @@ export default function HomePage() {
               </form>
 
               <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  to="/properties/new"
-                  className="glass-btn-accent inline-flex items-center gap-2 px-6 py-3 text-[15px] font-bold"
-                >
-                  <Plus size={17} /> Upload House (Rent / Sale)
-                </Link>
-                <Link
-                  to="/properties"
-                  className="glass-btn inline-flex items-center gap-2 px-6 py-3 text-[15px] font-bold"
-                >
-                  Search Houses <ArrowRight size={16} />
-                </Link>
+                {user && (user.role === 'owner' || user.role === 'admin') ? (
+                  <>
+                    <Link
+                      to="/properties/new"
+                      className="glass-btn-accent inline-flex items-center gap-2 px-6 py-3 text-[15px] font-bold"
+                    >
+                      <Plus size={17} /> Upload House (Rent / Sale)
+                    </Link>
+                    <Link
+                      to="/explore"
+                      className="glass-btn inline-flex items-center gap-2 px-6 py-3 text-[15px] font-bold"
+                    >
+                      Explore 38 Districts <ArrowRight size={16} />
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/explore"
+                      className="glass-btn-accent inline-flex items-center gap-2 px-6 py-3 text-[15px] font-bold"
+                    >
+                      Explore 38 Districts <ArrowRight size={16} />
+                    </Link>
+                    {!user && (
+                      <Link
+                        to="/register?role=owner"
+                        className="glass-btn inline-flex items-center gap-2 px-5 py-3 text-[15px] font-bold"
+                      >
+                        <Plus size={16} /> List your property
+                      </Link>
+                    )}
+                  </>
+                )}
                 <button
                   type="button"
                   onClick={() => openExplorer('foyer', 'human')}
@@ -475,7 +533,7 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => openExplorer('living', 'human')}
-              className="glass-btn pointer-events-auto absolute bottom-7 right-6 hidden items-center gap-2 px-4 py-2.5 text-[13px] font-bold lg:inline-flex"
+              className="glass-btn pointer-events-auto absolute right-6 top-6 z-20 hidden items-center gap-2 px-4 py-2 text-[13px] font-bold lg:inline-flex"
             >
               <Maximize2 size={14} />
               <span>Click the 3D house to walk inside</span>
@@ -501,16 +559,18 @@ export default function HomePage() {
             <h2 className="mt-3 text-[clamp(1.85rem,3.2vw,2.75rem)] font-extrabold tracking-tight text-slate-900">
               Recently Added Properties
             </h2>
-            <p className="mt-2 max-w-lg text-[16px] text-slate-600">
-              Explore real approved homes pulled live from our database—click any card to view full details, photos, and owner contact info.
+            <p className="mt-2 max-w-xl text-[16px] text-slate-600">
+              Click any home below for full details, live <strong>360° Room Tour</strong>, <strong>3D Walkthrough</strong>, <strong>Map &amp; Nearby Places</strong>, Enquiries, and AI Interior Design.
             </p>
           </div>
-          <Link
-            to="/properties"
-            className="glass-btn inline-flex items-center gap-2 px-5 py-2.5 text-[14px] font-bold"
-          >
-            View all listings <ArrowRight size={15} />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/explore"
+              className="glass-btn-accent inline-flex items-center gap-2 px-5 py-2.5 text-[14px] font-bold"
+            >
+              Explore 38 Districts (360° &amp; Maps) <ArrowRight size={15} />
+            </Link>
+          </div>
         </div>
 
         <Notice message={error} />
@@ -521,13 +581,18 @@ export default function HomePage() {
           <div className="rounded-3xl border border-slate-200 bg-white p-14 text-center shadow-sm">
             <h3 className="text-2xl font-bold text-slate-900">No approved properties yet</h3>
             <p className="mt-2 text-[16px] text-slate-600">
-              Register as an owner to publish the first listing.
+              Be the first to share a home with the NestView community.
             </p>
             <Link
-              to="/register"
+              to={user?.role === 'owner' || user?.role === 'admin' ? '/properties/new' : user ? '/profile' : '/register?role=owner'}
               className="glass-btn-accent mt-6 inline-flex items-center gap-2 px-6 py-3 text-[15px] font-bold"
             >
-              Get started
+              <Plus size={16} />
+              {user?.role === 'owner' || user?.role === 'admin'
+                ? 'Upload a house'
+                : user
+                  ? 'Update role to list a home'
+                  : 'List your property'}
             </Link>
           </div>
         ) : (
@@ -563,11 +628,9 @@ export default function HomePage() {
                       >
                         {home.listingType === 'rent' ? 'For Rent' : 'For Sale'}
                       </span>
-                      {home.virtualTour?.captureMode && home.virtualTour.captureMode !== 'none' && (
-                        <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm">
-                          3D/360° Specs
-                        </span>
-                      )}
+                      <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm">
+                        360° · 3D · Map
+                      </span>
                     </div>
 
                     <button
@@ -681,7 +744,11 @@ export default function HomePage() {
       {/* 4. Clean CTA Band */}
       <section ref={ctaRef} className="mx-auto max-w-[1380px] px-5 py-20 md:px-10">
         <div
-          className={`flex flex-col items-start justify-between gap-6 rounded-[2rem] bg-gradient-to-r from-[#e6f2fc] via-white to-[#fff2e8] p-8 shadow-[0_18px_46px_rgba(15,23,42,0.07)] transition-all duration-700 md:flex-row md:items-center md:p-12 ${
+          className={`flex flex-col items-start justify-between gap-6 rounded-[2rem] p-8 transition-all duration-700 md:flex-row md:items-center md:p-12 ${
+            isDark
+              ? 'border border-sky-500/25 bg-gradient-to-r from-[#0c1d33] via-[#102642] to-[#173352] shadow-[0_22px_54px_rgba(0,0,0,0.45)]'
+              : 'bg-gradient-to-r from-[#e6f2fc] via-white to-[#fff2e8] shadow-[0_18px_46px_rgba(15,23,42,0.07)]'
+          } ${
             ctaVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
           }`}
         >
@@ -702,10 +769,14 @@ export default function HomePage() {
               <Move3d size={16} /> Open 3D House
             </button>
             <Link
-              to="/properties"
+              to={user?.role === 'owner' || user?.role === 'admin' ? '/properties/new' : user ? '/profile' : '/register?role=owner'}
               className="glass-btn-accent inline-flex items-center gap-2 px-6 py-3.5 text-[15px] font-bold"
             >
-              Explore Properties <ArrowRight size={16} />
+              {user?.role === 'owner' || user?.role === 'admin'
+                ? <><Plus size={16} /> Upload a Property</>
+                : user
+                  ? <><Plus size={16} /> Update role to list a home</>
+                  : <><Plus size={16} /> List your Property</>}
             </Link>
           </div>
         </div>

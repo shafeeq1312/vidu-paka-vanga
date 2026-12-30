@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, Building2, CheckCircle2, Heart, Home, Info, LogOut, Menu, Plus, Search, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, Building2, CheckCircle2, Compass, Heart, Home, Info, LogOut, Menu, MessageSquare, Moon, Plus, Search, ShieldCheck, Sparkles, Sun, X } from 'lucide-react';
 import { useAuth } from './AuthContext';
+import { useTheme } from './ThemeContext';
 
 export function Loading({ label = 'Loading' }) {
   return (
@@ -24,7 +25,7 @@ export function Notice({ message, variant = 'error' }) {
   return (
     <div
       role={variant === 'error' ? 'alert' : 'status'}
-      className={`flex items-start gap-3 px-4 py-3 text-[15px] leading-snug ${styles}`}
+      className={`flex items-start gap-3 rounded-2xl border border-black/5 px-4 py-3 text-[14px] font-medium leading-snug ${styles}`}
     >
       <Icon size={17} className="mt-0.5 shrink-0" />
       <span>{message}</span>
@@ -57,7 +58,7 @@ const STATUS_STYLE = {
 export function StatusLabel({ status, label }) {
   const cls = STATUS_STYLE[String(status).toLowerCase()] || 'bg-paper-deep text-espresso';
   return (
-    <span className={`inline-flex items-center px-2.5 py-1 text-[13px] font-medium capitalize leading-none ${cls}`}>
+    <span className={`inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold capitalize leading-none ${cls}`}>
       {label || String(status).replace(/_/g, ' ')}
     </span>
   );
@@ -72,15 +73,18 @@ export function ProtectedRoute({ children, roles }) {
 
   if (roles && !roles.includes(user.role)) {
     return (
-      <div className="mx-auto max-w-2xl px-6 py-24">
-        <div className="bg-paper-soft p-10">
-          <h2 className="text-3xl font-semibold text-espresso">Access restricted</h2>
-          <p className="mt-3 text-base text-walnut">
-            Your current role ({user.role}) does not have permission to view this page.
+      <div className="mx-auto max-w-xl px-6 py-24">
+        <div className="rounded-3xl border border-slate-200/80 bg-white p-10 text-center shadow-[0_14px_38px_rgba(15,23,42,0.07)]">
+          <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-sky-soft text-sky-mid">
+            <ShieldCheck size={28} />
+          </div>
+          <h2 className="text-2xl font-extrabold text-slate-900">Access restricted</h2>
+          <p className="mt-2.5 text-[15px] text-slate-500">
+            Your current role (<strong className="capitalize text-slate-800">{user.role}</strong>) does not have permission to open this page.
           </p>
           <Link
             to="/"
-            className="mt-6 inline-flex h-11 items-center bg-olive px-5 text-[15px] font-medium text-paper transition hover:bg-olive-dark"
+            className="mt-6 inline-flex h-11 items-center rounded-full bg-sky-deep px-6 text-[14px] font-bold text-white transition hover:bg-sky-mid"
           >
             Return home
           </Link>
@@ -94,9 +98,11 @@ export function ProtectedRoute({ children, roles }) {
 
 export function Header() {
   const { user, unreadNotifications, logout } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
+  const canManageListings = user && (user.role === 'owner' || user.role === 'admin');
   const close = () => setOpen(false);
   const handleLogout = async () => {
     await logout();
@@ -105,53 +111,74 @@ export function Header() {
   };
 
   const navCls = ({ isActive }) =>
-    `inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[14px] font-semibold transition ${
+    `inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-bold transition-all duration-200 ${
       isActive
-        ? 'bg-white/85 text-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_3px_10px_rgba(15,23,42,0.08)]'
-        : 'text-slate-700 hover:bg-white/50 hover:text-slate-950'
+        ? 'nav-pill-active text-slate-900 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_4px_14px_rgba(15,41,66,0.14)]'
+        : 'nav-pill-idle text-slate-700 hover:bg-white/60 hover:text-slate-950'
     }`;
 
   return (
     <header className="sticky top-0 z-40 px-3 pt-2.5 pb-1 [font-family:var(--font-modern)] md:px-6">
-      <div className="glass-bar mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-3 rounded-full px-3 pl-4 md:px-4 md:pl-5">
-        <Link to="/" onClick={close} className="inline-flex items-center gap-2.5 text-[17px] font-extrabold tracking-tight text-slate-900">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-slate-900/80 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
+      <div className="glass-bar mx-auto flex h-14 max-w-[1380px] items-center justify-between gap-2 rounded-full px-3 pl-4 md:px-4 md:pl-5">
+        <Link to="/" onClick={close} className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[17px] font-extrabold tracking-tight text-slate-900">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-900/80 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]">
             <Home size={15} />
           </span>
           <span>NestView</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 rounded-full bg-white/30 p-1 ring-1 ring-white/55 md:flex" aria-label="Main navigation">
+        <nav className="nav-capsule hidden items-center gap-1 rounded-full p-1 lg:flex" aria-label="Main navigation">
           <NavLink to="/" end className={navCls}>
-            <Home size={14} /> Home
+            <Home size={14} className="shrink-0" /> Home
           </NavLink>
-          <NavLink to="/properties" className={navCls}>
-            <Search size={14} /> Homes
+          <NavLink to="/explore" className={navCls}>
+            <Compass size={14} className="shrink-0" /> Explore
           </NavLink>
           {user && (
-            <NavLink to="/saved" className={navCls}>
-              <Heart size={14} /> Saved
+            <NavLink to="/studio" className={navCls}>
+              <Sparkles size={14} className="shrink-0" /> AI Studio
             </NavLink>
           )}
           {user && (
+            <NavLink to="/enquiries" className={navCls}>
+              <MessageSquare size={14} className="shrink-0" /> Enquiries
+            </NavLink>
+          )}
+          {user && (
+            <NavLink to="/saved" className={navCls}>
+              <Heart size={14} className="shrink-0" /> Saved
+            </NavLink>
+          )}
+          {canManageListings && (
             <NavLink to="/my-listings" className={navCls}>
-              <Building2 size={14} /> My Houses
+              <Building2 size={14} className="shrink-0" /> My Houses
             </NavLink>
           )}
           {user && user.role === 'admin' && (
             <NavLink to="/admin" className={navCls}>
-              <ShieldCheck size={14} /> Admin
+              <ShieldCheck size={14} className="shrink-0" /> Admin
             </NavLink>
           )}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
-          <Link
-            to="/properties/new"
-            className="glass-btn-accent inline-flex h-9 items-center gap-1.5 px-4 text-[13px] font-semibold"
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="glass-btn inline-grid h-9 w-9 place-items-center"
           >
-            <Plus size={14} /> Upload House
-          </Link>
+            {isDark ? <Sun size={15} className="text-amber-300" /> : <Moon size={15} />}
+          </button>
+          {canManageListings && (
+            <Link
+              to="/properties/new"
+              className="glass-btn-accent inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 text-[13px] font-semibold"
+            >
+              <Plus size={14} className="shrink-0" /> Upload House
+            </Link>
+          )}
           {user ? (
             <>
               <Link
@@ -187,25 +214,39 @@ export function Header() {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="glass-btn inline-grid h-9 w-9 place-items-center md:hidden"
-          aria-label="Toggle menu"
-        >
-          {open ? <X size={16} /> : <Menu size={16} />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="glass-btn inline-grid h-9 w-9 shrink-0 place-items-center"
+          >
+            {isDark ? <Sun size={15} className="text-amber-300" /> : <Moon size={15} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            className="glass-btn inline-grid h-9 w-9 shrink-0 place-items-center"
+            aria-label="Toggle menu"
+          >
+            {open ? <X size={16} /> : <Menu size={16} />}
+          </button>
+        </div>
       </div>
 
       {open && (
-        <div className="glass-bar mx-auto mt-2 flex max-w-[1380px] flex-col gap-1.5 rounded-3xl p-3 md:hidden">
+        <div className="glass-bar mx-auto mt-2 flex max-w-[1380px] flex-col gap-1.5 rounded-3xl p-3 lg:hidden">
           <NavLink to="/" end onClick={close} className={navCls}>Home</NavLink>
-          <NavLink to="/properties" onClick={close} className={navCls}>Homes</NavLink>
+          <NavLink to="/explore" onClick={close} className={navCls}>Explore (360° &amp; Maps)</NavLink>
+          {user && <NavLink to="/studio" onClick={close} className={navCls}>AI Studio</NavLink>}
+          {user && <NavLink to="/enquiries" onClick={close} className={navCls}>Enquiries &amp; Visits</NavLink>}
           {user && <NavLink to="/saved" onClick={close} className={navCls}>Saved</NavLink>}
-          {user && <NavLink to="/my-listings" onClick={close} className={navCls}>My Houses</NavLink>}
-          <Link to="/properties/new" onClick={close} className="glass-btn-accent mt-1 py-2.5 text-center text-[14px] font-semibold">
-            Upload House
-          </Link>
+          {canManageListings && <NavLink to="/my-listings" onClick={close} className={navCls}>My Houses</NavLink>}
+          {canManageListings && (
+            <Link to="/properties/new" onClick={close} className="glass-btn-accent mt-1 py-2.5 text-center text-[14px] font-semibold">
+              Upload House
+            </Link>
+          )}
           {user && user.role === 'admin' && (
             <NavLink to="/admin" onClick={close} className={navCls}>Admin</NavLink>
           )}
@@ -235,17 +276,37 @@ export function Header() {
 }
 
 export function Footer() {
+  const { user } = useAuth();
+  const canManageListings = user && (user.role === 'owner' || user.role === 'admin');
   return (
-    <footer className="bg-paper px-5 pb-8 pt-24 md:px-8">
-      <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-4 text-[14px] text-tobacco md:grid-cols-[1fr_auto_1fr] md:items-center">
-        <div>NestView residential index</div>
-        <div className="flex flex-wrap gap-6 text-espresso">
-          <Link to="/" className="hover:underline">Home</Link>
-          <Link to="/properties?listingType=rent" className="hover:underline">Rent</Link>
-          <Link to="/properties?listingType=sale" className="hover:underline">Buy</Link>
-          <Link to="/register" className="hover:underline">List a home</Link>
+    <footer className="mt-16 border-t border-white/75 bg-white/65 px-5 py-10 backdrop-blur-xl md:px-8 [font-family:var(--font-modern)]">
+      <div className="mx-auto flex max-w-[1380px] flex-col items-center justify-between gap-5 text-[14px] text-slate-500 md:flex-row">
+        <div className="flex items-center gap-2.5 font-extrabold text-slate-900">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-sky-deep text-white">
+            <Home size={14} />
+          </span>
+          <span>NestView</span>
+          <span className="font-medium text-slate-400">· Smart Homes &amp; 360° Tours</span>
         </div>
-        <div className="md:text-right">2026 NestView</div>
+        <div className="flex flex-wrap items-center justify-center gap-6 font-semibold text-slate-600">
+          <Link to="/" className="transition hover:text-sky-mid">Home</Link>
+          <Link to="/explore" className="transition hover:text-sky-mid">Explore</Link>
+          {user ? (
+            <>
+              <Link to="/studio" className="transition hover:text-sky-mid">AI Studio</Link>
+              <Link to="/saved" className="transition hover:text-sky-mid">Saved</Link>
+              {canManageListings && (
+                <Link to="/properties/new" className="transition hover:text-sky-mid">Upload House</Link>
+              )}
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="transition hover:text-sky-mid">Log in</Link>
+              <Link to="/register" className="transition hover:text-sky-mid">Sign up</Link>
+            </>
+          )}
+        </div>
+        <div className="text-[13px] text-slate-400">© 2026 NestView</div>
       </div>
     </footer>
   );

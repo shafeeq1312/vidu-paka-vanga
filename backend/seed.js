@@ -1,10 +1,10 @@
-require('dotenv').config();
+﻿require('dotenv').config();
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
-const connectDB = require('./Config/db');
+const { connectDB } = require('./Config/db');
 const User = require('./Models/User');
 const Property = require('./Models/Property');
-const Notification = require('./Models/Notification');
+const Notification = require('./Models/M1Notification');
 const Report = require('./Models/Report');
 
 const sampleProperties = (owner1, owner2) => [

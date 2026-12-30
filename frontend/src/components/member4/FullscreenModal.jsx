@@ -26,7 +26,7 @@ export default function FullscreenModal({ imageUrl, title, subtitle, onClose, on
         <img src={imageUrl} alt={title || 'Design preview'} className="modal-img" />
         <div className="modal-caption">
           <div>
-            <strong style={{ color: '#1c1917' }}>{title}</strong>
+            <strong style={{ color: '#0f172a' }}>{title}</strong>
             {subtitle ? ` — ${subtitle}` : ''}
           </div>
           {onDownload && (

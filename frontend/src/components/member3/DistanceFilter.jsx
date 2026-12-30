@@ -1,11 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  ArrowRight,
   Bath,
   BedDouble,
-  Box,
   CheckSquare,
-  Eye,
+  Heart,
   MapPin,
   Maximize,
   RotateCcw,
@@ -13,6 +11,14 @@ import {
   Square,
   X,
 } from 'lucide-react';
+import { apiRequest } from '../../shared/api';
+import { useAuth } from '../../shared/AuthContext';
+import {
+  getSavedExploreProperties,
+  isMongoObjectId,
+  subscribeSavedExplore,
+  toggleSavedExploreProperty,
+} from '../../shared/savedExplore';
 
 const FILTER_CATEGORIES = [
   { id: 'railway_station', label: 'Railway / Metro Station' },
@@ -44,8 +50,89 @@ export default function DistanceFilter({
   onSelectProperty,
   loading,
 }) {
+  const { user } = useAuth();
+  const userId = user?._id || user?.id || null;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [compareIds, setCompareIds] = useState([]);
+  const [savedIds, setSavedIds] = useState(() => new Set());
+  const [savingId, setSavingId] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    const syncLocal = () => {
+      const localList = getSavedExploreProperties(userId);
+      setSavedIds((prev) => {
+        const next = new Set();
+        localList.forEach((item) => next.add(String(item.id)));
+        prev.forEach((id) => {
+          if (isMongoObjectId(id)) next.add(id);
+        });
+        return next;
+      });
+    };
+    syncLocal();
+    const unsub = subscribeSavedExplore(syncLocal);
+
+    if (userId) {
+      apiRequest('/api/users/me/favourites')
+        .then((data) => {
+          if (cancelled) return;
+          const localList = getSavedExploreProperties(userId);
+          const next = new Set(localList.map((item) => String(item.id)));
+          (data.items || []).forEach((p) => next.add(String(p._id)));
+          setSavedIds(next);
+        })
+        .catch(() => {
+          // keep local saved ids cleanly
+        });
+    } else {
+      setSavedIds(new Set(getSavedExploreProperties(null).map((item) => String(item.id))));
+    }
+
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [userId]);
+
+  const toggleSave = async (e, prop) => {
+    e.stopPropagation();
+    const propId = String(prop.id || '');
+    if (!propId || savingId === propId) return;
+
+    if (isMongoObjectId(propId) && userId) {
+      setSavingId(propId);
+      const wasSaved = savedIds.has(propId);
+      setSavedIds((prev) => {
+        const next = new Set(prev);
+        if (wasSaved) next.delete(propId);
+        else next.add(propId);
+        return next;
+      });
+      try {
+        await apiRequest(`/api/properties/${propId}/favourite`, { method: 'POST' });
+        window.dispatchEvent(new CustomEvent('nestview:saved-changed'));
+      } catch {
+        setSavedIds((prev) => {
+          const next = new Set(prev);
+          if (wasSaved) next.add(propId);
+          else next.delete(propId);
+          return next;
+        });
+      } finally {
+        setSavingId('');
+      }
+      return;
+    }
+
+    const { saved } = toggleSavedExploreProperty(prop, userId);
+    setSavedIds((prev) => {
+      const next = new Set(prev);
+      if (saved) next.add(propId);
+      else next.delete(propId);
+      return next;
+    });
+  };
 
   const toggleCompare = (e, id) => {
     e.stopPropagation();
@@ -118,7 +205,7 @@ export default function DistanceFilter({
               {activeFilterCount > 0 && (
                 <span
                   style={{
-                    background: filtersOpen ? '#9c7a54' : '#1c1917',
+                    background: filtersOpen ? '#0284c7' : '#0f2942',
                     color: '#fff',
                     borderRadius: 999,
                     padding: '1px 7px',
@@ -136,11 +223,12 @@ export default function DistanceFilter({
         {/* Collapsible Organized Filter Drawer (Opens on Filter Click) */}
         {filtersOpen && (
           <div
-            className="fade-up"
+            className="m3-filter-drawer fade-up"
             style={{
-              background: '#faf7f2',
-              border: '1px solid var(--border-soft, #e6ded1)',
-              borderRadius: 18,
+              background: 'rgba(240, 249, 255, 0.72)',
+              backdropFilter: 'blur(14px)',
+              border: '1px solid rgba(186, 230, 253, 0.8)',
+              borderRadius: 20,
               padding: 20,
               marginBottom: 22,
             }}
@@ -311,7 +399,7 @@ export default function DistanceFilter({
                   step="1"
                   value={maxDistanceKm}
                   onChange={(e) => onMaxDistanceChange(Number(e.target.value))}
-                  style={{ width: '100%', accentColor: '#9c7a54' }}
+                  style={{ width: '100%', accentColor: '#0284c7' }}
                 />
               </div>
             </div>
@@ -330,111 +418,107 @@ export default function DistanceFilter({
             )}
           </div>
         ) : (
-          <div className="m3-prop-compare-grid">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {properties.map((prop) => {
               const isRent = prop.listingType === 'rent';
               const isCompared = compareIds.includes(prop.id);
+              const isSaved = savedIds.has(String(prop.id));
               return (
                 <article
                   key={prop.id}
-                  className="m3-prop-card"
                   onClick={() => onSelectProperty(prop)}
-                  style={{ cursor: 'pointer' }}
+                  className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_10px_28px_rgba(15,23,42,0.06)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_48px_rgba(15,23,42,0.11)]"
                 >
-                  <div className="m3-prop-card-img-wrap">
-                    <img src={prop.photos?.[0]} alt={prop.name} loading="lazy" />
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: 12,
-                        left: 12,
-                        padding: '4px 11px',
-                        borderRadius: 999,
-                        fontSize: '0.71rem',
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        background: isRent ? '#1f5a6d' : '#1c1917',
-                        color: '#fff',
-                      }}
+                  <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+                    <img
+                      src={prop.photos?.[0]}
+                      alt={prop.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute left-3.5 top-3.5 flex flex-wrap gap-1.5">
+                      <span
+                        className={`rounded-full px-3 py-1 text-[12px] font-bold text-white shadow-sm ${
+                          isRent ? 'bg-slate-900/80' : 'bg-ember/90'
+                        }`}
+                      >
+                        {isRent ? 'For Rent' : 'For Sale'}
+                      </span>
+                      <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-sm">
+                        360° · 3D · Map
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => toggleSave(e, prop)}
+                      disabled={savingId === String(prop.id)}
+                      aria-label={isSaved ? 'Remove from saved' : 'Save property'}
+                      title={isSaved ? 'Saved — click to remove' : 'Save property'}
+                      className={`absolute right-3.5 top-3.5 grid h-9 w-9 cursor-pointer place-items-center rounded-full border shadow-md backdrop-blur-md transition duration-200 hover:scale-110 active:scale-95 ${
+                        isSaved
+                          ? 'border-rose-300/80 bg-rose-500 text-white shadow-rose-500/35'
+                          : 'border-white/70 bg-slate-900/55 text-white hover:bg-rose-500/90'
+                      }`}
                     >
-                      {isRent ? 'For Rent' : 'For Sale'}
-                    </span>
+                      <Heart size={16} fill={isSaved ? 'currentColor' : 'none'} />
+                    </button>
                     <button
                       type="button"
                       onClick={(e) => toggleCompare(e, prop.id)}
-                      style={{
-                        position: 'absolute',
-                        top: 12,
-                        right: 12,
-                        padding: '5px 10px',
-                        borderRadius: 999,
-                        border: 'none',
-                        background: isCompared ? '#9c7a54' : 'rgba(28, 25, 23, 0.72)',
-                        color: '#fff',
-                        fontSize: '0.71rem',
-                        fontWeight: 600,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                      }}
+                      className={`absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold shadow-sm backdrop-blur-md transition ${
+                        isCompared
+                          ? 'bg-ember text-white'
+                          : 'bg-slate-900/75 text-white hover:bg-slate-900'
+                      }`}
                     >
                       {isCompared ? <CheckSquare size={12} /> : <Square size={12} />}
                       Compare
                     </button>
                   </div>
 
-                  <div className="m3-prop-card-body">
-                    <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
+                  <div className="flex flex-1 flex-col gap-2.5 p-5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[22px] font-extrabold text-slate-900 tabular-nums">
+                        {prop.priceLabel}
+                      </span>
+                      {prop.type && (
+                        <span className="rounded-full bg-sky-soft px-2.5 py-0.5 text-[12px] font-semibold capitalize text-sky-mid">
+                          {prop.type}
+                        </span>
+                      )}
+                    </div>
+
+                    <h4 className="line-clamp-2 text-[17px] font-bold leading-snug text-slate-900 transition group-hover:text-sky-mid">
                       {prop.name}
                     </h4>
 
-                    <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
-                      <MapPin size={12} style={{ verticalAlign: -1, marginRight: 3 }} />
-                      {prop.location}
-                    </p>
-
-                    <div style={{ marginTop: 10, fontSize: '1.15rem', fontWeight: 700, color: '#836442' }}>
-                      {prop.priceLabel}
+                    <div className="flex items-center gap-1.5 text-[14px] text-slate-600">
+                      <MapPin size={14} className="shrink-0 text-ember" />
+                      <span className="truncate">{prop.location}</span>
                     </div>
 
-                    {prop.bedrooms && (
-                      <div className="m3-card-specs">
-                        <span><BedDouble size={13} /> {prop.bedrooms} BHK</span>
-                        <span><Bath size={13} /> {prop.bathrooms} Baths</span>
-                        <span><Maximize size={13} /> {prop.areaSqft}</span>
-                      </div>
-                    )}
-
                     {prop.nearestFacility && (
-                      <p
-                        style={{
-                          margin: '10px 0 0',
-                          fontSize: '0.77rem',
-                          color: '#6b4d2b',
-                          fontWeight: 600,
-                        }}
-                      >
+                      <div className="text-[12px] font-semibold text-sky-mid">
                         Nearest: {prop.nearestFacility.name} (~{prop.nearestFacility.distanceKm} km)
-                      </p>
+                      </div>
                     )}
 
-                    <div
-                      style={{
-                        marginTop: 'auto',
-                        paddingTop: 14,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                      }}
-                    >
-                      <div className="m3-prop-badges" style={{ marginTop: 0 }}>
-                        <span className="m3-badge"><Eye size={11} /> 360°</span>
-                        <span className="m3-badge"><Box size={11} /> 3D</span>
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
+                      <div className="flex flex-wrap gap-1.5 text-[13px] font-semibold text-slate-700">
+                        {prop.bedrooms && (
+                          <>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1">
+                              <BedDouble size={14} className="text-sky-mid" /> {prop.bedrooms} Bed
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1">
+                              <Bath size={14} className="text-sky-mid" /> {prop.bathrooms} Bath
+                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1">
+                              <Maximize size={13} className="text-sky-mid" /> {prop.areaSqft}
+                            </span>
+                          </>
+                        )}
                       </div>
-                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1c1917', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        View Details <ArrowRight size={13} />
-                      </span>
                     </div>
                   </div>
                 </article>
@@ -462,7 +546,7 @@ export default function DistanceFilter({
             {comparedProperties.map((p) => (
               <div key={p.id} className="m3-nearby-item" style={{ flexDirection: 'column', alignItems: 'flex-start', background: '#fff' }}>
                 <h4 style={{ fontSize: '0.96rem' }}>{p.name}</h4>
-                <div style={{ fontSize: '0.82rem', color: '#836442', fontWeight: 700 }}>
+                <div style={{ fontSize: '0.82rem', color: '#1d5b8c', fontWeight: 700 }}>
                   {p.priceLabel} ({p.listingType === 'rent' ? 'Rent' : 'Sale'})
                 </div>
                 <div style={{ fontSize: '0.79rem', color: 'var(--ink-secondary)' }}>

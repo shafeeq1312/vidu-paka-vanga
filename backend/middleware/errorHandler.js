@@ -1,40 +1,43 @@
-import multer from 'multer';
+﻿const multer = require('multer');
 
-export function notFoundHandler(req, res) {
-  res.status(404).json({
-    success: false,
-    message: `Route not found: ${req.method} ${req.originalUrl}`,
-  });
-}
+const notFound = (req, res) => {
+  res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
+};
 
-export function errorHandler(err, _req, res, _next) {
+const errorHandler = (err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  let statusCode = err.statusCode || 500;
+  let message = err.message || 'Internal server error';
+
   if (err instanceof multer.MulterError) {
-    const message =
-      err.code === 'LIMIT_FILE_SIZE'
-        ? 'Image is too large. Maximum allowed size is 10 MB.'
-        : err.message;
-    return res.status(400).json({ success: false, message });
+    statusCode = 400;
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      message = 'Each image must be 5 MB or smaller.';
+    } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+      message = 'Too many files uploaded (maximum 8 images per listing).';
+    }
+  } else if (err.name === 'ValidationError') {
+    statusCode = 400;
+    message = Object.values(err.errors)
+      .map((e) => e.message)
+      .join(', ');
+  } else if (err.name === 'CastError') {
+    statusCode = 400;
+    message = `Invalid ${err.path}: ${err.value}`;
+  } else if (err.code === 11000) {
+    statusCode = 409;
+    const field = Object.keys(err.keyPattern || {})[0] || 'field';
+    message = `An account or record with that ${field} already exists.`;
   }
 
-  if (err.name === 'ValidationError') {
-    const details = Object.values(err.errors).map((e) => e.message);
-    return res.status(400).json({
-      success: false,
-      message: details[0] || 'Validation failed.',
-      errors: details,
-    });
+  if (statusCode >= 500) {
+    console.error('Server Error:', err);
   }
 
-  if (err.name === 'CastError') {
-    return res.status(400).json({
-      success: false,
-      message: 'Invalid ID format.',
-    });
-  }
+  res.status(statusCode).json({ message });
+};
 
-  const statusCode = err.statusCode || 500;
-  res.status(statusCode).json({
-    success: false,
-    message: err.message || 'An unexpected server error occurred.',
-  });
-}
+module.exports = { notFound, errorHandler };

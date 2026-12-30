@@ -1,75 +1,155 @@
-const mongoose = require('mongoose');
-const crypto = require('crypto');
+﻿import mongoose from 'mongoose';
+
+export const ENQUIRY_TYPES = [
+  'I am interested in renting.',
+  'I want to purchase.',
+  'I need more information.',
+  'I want to negotiate the price.',
+  'I want to visit the property.',
+];
+
+export const ENQUIRY_STATUSES = [
+  'Pending',
+  'Viewed',
+  'Responded',
+  'Accepted',
+  'Rejected',
+  'Visit Scheduled',
+  'Completed',
+  'Cancelled',
+];
 
 const enquirySchema = new mongoose.Schema(
   {
-    enquiryId: {
-      type: String,
-      required: true,
-      unique: true,
-      default: () => crypto.randomUUID(),
-    },
     propertyId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Property',
-      required: true,
+      type: String,
+      required: [true, 'propertyId is required'],
       index: true,
+      trim: true,
+    },
+    propertyName: {
+      type: String,
+      default: 'Estate360 Residence',
+      trim: true,
     },
     senderId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    receiverId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
-      required: true,
-      index: true,
-    },
-    message: {
       type: String,
-      required: [true, 'Enquiry message is required'],
+      required: [true, 'senderId is required'],
+      index: true,
       trim: true,
-      maxlength: 2000,
+    },
+    recipientId: {
+      type: String,
+      required: [true, 'recipientId is required'],
+      index: true,
+      trim: true,
+    },
+    name: {
+      type: String,
+      required: [true, 'Name is required'],
+      trim: true,
+      maxlength: [100, 'Name cannot exceed 100 characters'],
+    },
+    email: {
+      type: String,
+      required: [true, 'Email is required'],
+      trim: true,
+      lowercase: true,
+    },
+    phone: {
+      type: String,
+      required: [true, 'Phone number is required'],
+      trim: true,
     },
     enquiryType: {
       type: String,
-      enum: ['general', 'property_visit', 'price_discussion'],
-      default: 'general',
+      required: [true, 'Enquiry type is required'],
+      enum: {
+        values: ENQUIRY_TYPES,
+        message: 'Invalid enquiry type',
+      },
     },
-    preferredVisitDate: {
-      type: Date,
-      default: null,
+    message: {
+      type: String,
+      required: [true, 'Message is required'],
+      trim: true,
+      maxlength: [1500, 'Message cannot exceed 1500 characters'],
     },
-    preferredVisitTime: {
+    visitDate: {
       type: String,
       default: '',
       trim: true,
-      maxlength: 40,
+    },
+    visitTime: {
+      type: String,
+      default: '',
+      trim: true,
     },
     status: {
       type: String,
-      enum: ['pending', 'viewed', 'responded', 'accepted', 'rejected', 'closed'],
-      default: 'pending',
+      enum: {
+        values: ENQUIRY_STATUSES,
+        message: 'Invalid enquiry status',
+      },
+      default: 'Pending',
       index: true,
     },
     ownerResponse: {
       type: String,
       default: '',
       trim: true,
-      maxlength: 2000,
+      maxlength: [1000, 'Response cannot exceed 1000 characters'],
     },
-    respondedAt: {
+    postVisitFeedback: {
+      rating: {
+        type: Number,
+        min: 1,
+        max: 5,
+      },
+      likes: {
+        type: String,
+        default: '',
+        trim: true,
+        maxlength: [800, 'Likes cannot exceed 800 characters'],
+      },
+      dislikes: {
+        type: String,
+        default: '',
+        trim: true,
+        maxlength: [800, 'Dislikes cannot exceed 800 characters'],
+      },
+      concerns: {
+        type: String,
+        default: '',
+        trim: true,
+        maxlength: [800, 'Concerns cannot exceed 800 characters'],
+      },
+      unansweredQuestions: {
+        type: String,
+        default: '',
+        trim: true,
+        maxlength: [800, 'Unanswered questions cannot exceed 800 characters'],
+      },
+      summary: {
+        type: String,
+        default: '',
+        trim: true,
+      },
+      submittedAt: {
+        type: Date,
+        default: null,
+      },
+    },
+    createdAt: {
       type: Date,
-      default: null,
+      default: Date.now,
     },
   },
-  { timestamps: true }
+  {
+    versionKey: false,
+  }
 );
 
-enquirySchema.index({ receiverId: 1, status: 1, createdAt: -1 });
-enquirySchema.index({ senderId: 1, createdAt: -1 });
-enquirySchema.index({ propertyId: 1, createdAt: -1 });
+const Enquiry = mongoose.model('Member4Enquiry', enquirySchema, 'member4_enquiries');
 
-module.exports = mongoose.model('Enquiry', enquirySchema);
+export default Enquiry;

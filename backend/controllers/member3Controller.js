@@ -1,6 +1,10 @@
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'module';
 import PropertyMedia from '../models/PropertyMedia.js';
+
+const require = createRequire(import.meta.url);
+const M2Property = require('../Models/Property.js');
 import { env } from '../config/env.js';
 import {
   NEARBY_CATEGORIES,
@@ -58,6 +62,101 @@ async function ensureTamilNaduSeeded() {
     },
   }));
   await PropertyMedia.bulkWrite(ops);
+}
+
+// Keep approved Owner-uploaded houses (Member 2) synced into Explore / Maps (Member 3)
+async function syncApprovedM2Properties() {
+  try {
+    const approvedDocs = await M2Property.find({ status: 'approved' }).lean();
+    const activeIds = new Set();
+
+    const ops = approvedDocs.map((p) => {
+      const pid = String(p._id);
+      activeIds.add(pid);
+      const isRent = p.listingType === 'rent';
+      const city = String(p.city || 'Dindigul').trim();
+      const area = String(p.area || city).trim();
+      const districtMatch = TAMIL_NADU_DISTRICTS.find(
+        (d) => d.name.toLowerCase() === city.toLowerCase()
+      );
+      const lat = Number(p.location?.lat) || districtMatch?.latitude || 10.3673;
+      const lng = Number(p.location?.lng) || districtMatch?.longitude || 77.9803;
+      const photos = Array.isArray(p.images) && p.images.length > 0
+        ? p.images
+        : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80'];
+      const priceLabel = isRent
+        ? `₹${Number(p.price || 0).toLocaleString('en-IN')} / mo`
+        : Number(p.price) >= 10000000
+          ? `₹${(Number(p.price) / 10000000).toFixed(2).replace(/\.00$/, '')} Cr`
+          : `₹${(Number(p.price || 0) / 100000).toFixed(0)} Lakhs`;
+
+      return {
+        updateOne: {
+          filter: { propertyId: pid },
+          update: {
+            $set: {
+              propertyId: pid,
+              name: p.title || 'Listed Home',
+              district: city,
+              area,
+              locationLabel: `${area}, ${city}`,
+              listingType: p.listingType === 'rent' ? 'rent' : 'sale',
+              type: p.propertyType || 'house',
+              priceLabel,
+              priceInLakhs: isRent ? 0 : Math.round((Number(p.price || 0) / 100000) * 100) / 100,
+              rentMonthly: isRent ? Number(p.price || 0) : 0,
+              bedrooms: Number(p.bedrooms || 2),
+              bathrooms: Number(p.bathrooms || 2),
+              areaSqft: `${Number(p.builtUpArea || 1200)} ${p.areaUnit || 'sqft'}`,
+              areaSqftNum: Number(p.builtUpArea || 1200),
+              furnishing: p.furnishing || 'semi-furnished',
+              facing: 'East Facing',
+              parking: (p.amenities || []).includes('Parking') ? 'Covered Parking' : 'Street / Open',
+              architectureStyle:
+                p.propertyType === 'apartment'
+                  ? 'modern-apartment'
+                  : p.propertyType === 'townhouse'
+                  ? 'duplex-garden'
+                  : 'courtyard-villa',
+              themeColor: '#1d5b8c',
+              highlights: Array.isArray(p.amenities) ? p.amenities : [],
+              description: p.description || '',
+              photos,
+              latitude: lat,
+              longitude: lng,
+              geoLocation: {
+                type: 'Point',
+                coordinates: [lng, lat],
+              },
+              panoramas: photos.slice(0, 3).map((url, idx) => ({
+                roomName: idx === 0 ? 'Living Room' : idx === 1 ? 'Bedroom' : 'Kitchen & Dining',
+                imageUrl: url,
+              })),
+            },
+          },
+          upsert: true,
+        },
+      };
+    });
+
+    if (ops.length > 0) {
+      await PropertyMedia.bulkWrite(ops);
+    }
+
+    // Remove previously synced uploaded properties that are no longer approved
+    const syncedRows = await PropertyMedia.find(
+      { propertyId: { $not: /^tn-/ } },
+      { propertyId: 1 }
+    ).lean();
+    const staleIds = syncedRows
+      .map((r) => r.propertyId)
+      .filter((pid) => !activeIds.has(pid));
+    if (staleIds.length > 0) {
+      await PropertyMedia.deleteMany({ propertyId: { $in: staleIds } });
+    }
+  } catch (err) {
+    console.warn('[Member3] Could not sync approved Member 2 listings:', err.message);
+  }
 }
 
 function serializeProperty(doc) {
@@ -160,6 +259,7 @@ export async function getPropertiesByDistrict(req, res, next) {
 export async function getMapProperties(req, res, next) {
   try {
     await ensureTamilNaduSeeded();
+    await syncApprovedM2Properties();
     const filter = {};
     if (req.query.district && req.query.district !== 'All') {
       filter.district = new RegExp(`^${String(req.query.district)}$`, 'i');
@@ -233,6 +333,7 @@ export async function nearbySearchProperties(req, res, next) {
 export async function searchAnyLocation(req, res, next) {
   try {
     await ensureTamilNaduSeeded();
+    await syncApprovedM2Properties();
     const q = String(req.query.q || '').trim();
     const listingType = String(req.query.listingType || 'all').toLowerCase();
 
@@ -320,6 +421,7 @@ export async function getNearbyByCoordinates(req, res, next) {
 export async function listPropertiesWithDistance(req, res, next) {
   try {
     await ensureTamilNaduSeeded();
+    await syncApprovedM2Properties();
     const district = req.query.district ? String(req.query.district).trim() : 'Dindigul';
     const listingType = String(req.query.listingType || 'all').toLowerCase();
     const category = String(req.query.category || 'railway_station');

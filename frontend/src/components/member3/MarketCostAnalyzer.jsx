@@ -181,8 +181,8 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
               marginBottom: 18,
               padding: 16,
               borderRadius: 16,
-              background: '#faf7f2',
-              border: '1px solid var(--border-soft, #e6ded1)',
+              background: 'rgba(240, 249, 255, 0.72)',
+              border: '1px solid var(--border-soft, #e2e8f0)',
             }}
           >
             <div>
@@ -340,7 +340,7 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                   {(analysis.intent === 'both' || analysis.intent === 'sale') && (
                     <div className="m3-nearby-item" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                       <span className="step-label">Estimated Sale Cost</span>
-                      <strong style={{ fontSize: '1.35rem', color: '#1c1917' }}>
+                      <strong style={{ fontSize: '1.35rem', color: '#0f172a' }}>
                         {analysis.metrics.saleRange}
                       </strong>
                       <span style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
@@ -378,14 +378,14 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
 
                 <div
                   style={{
-                    background: '#faf7f2',
-                    border: '1px solid var(--border-soft, #e6ded1)',
+                    background: 'rgba(240, 249, 255, 0.72)',
+                    border: '1px solid var(--border-soft, #e2e8f0)',
                     borderRadius: 16,
                     padding: 18,
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: '0.9rem', marginBottom: 10 }}>
-                    <BadgeIndianRupee size={16} style={{ color: '#9c7a54' }} />
+                    <BadgeIndianRupee size={16} style={{ color: '#1d5b8c' }} />
                     Why {analysis.location} Costs This Much (AI + Local Proof)
                   </div>
                   <ul style={{ margin: '0 0 12px 18px', padding: 0, fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>
@@ -411,8 +411,8 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     {analysis.evidence?.benchmarkListings?.length > 0 && (
-                      <div style={{ background: '#fff', border: '1px solid #e6ded1', borderRadius: 14, padding: 14 }}>
-                        <div style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#836442', marginBottom: 10 }}>
+                      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: 14 }}>
+                        <div style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0f2942', marginBottom: 10 }}>
                           Local Listing Proof ({analysis.evidence.benchmarkListings.length})
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
@@ -422,7 +422,7 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                               style={{
                                 padding: '10px 12px',
                                 borderRadius: 10,
-                                background: '#faf7f2',
+                                background: 'rgba(240, 249, 255, 0.72)',
                                 border: '1px solid #ebe3d6',
                                 display: 'flex',
                                 justifyContent: 'space-between',
@@ -431,7 +431,7 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                               }}
                             >
                               <div style={{ minWidth: 0 }}>
-                                <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#1c1917', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                   <CheckCircle2 size={12} style={{ verticalAlign: -1, marginRight: 5, color: '#21633a' }} />
                                   {b.name}
                                 </div>
@@ -441,7 +441,7 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                                   </div>
                                 )}
                               </div>
-                              <strong style={{ fontSize: '0.82rem', color: '#836442', whiteSpace: 'nowrap' }}>
+                              <strong style={{ fontSize: '0.82rem', color: '#0f2942', whiteSpace: 'nowrap' }}>
                                 {b.priceLabel}
                               </strong>
                             </div>
@@ -451,9 +451,9 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                     )}
 
                     {analysis.evidence?.nearbyProof?.length > 0 && (
-                      <div style={{ background: '#fff', border: '1px solid #e6ded1', borderRadius: 14, padding: 14 }}>
+                      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: 14 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-                          <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#836442' }}>
+                          <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0f2942' }}>
                             Nearby Connectivity Proof ({analysis.evidence.nearbySource === 'openstreetmap' ? 'Live Map Data' : 'Estimated'})
                           </span>
                           <span style={{ fontSize: '0.73rem', color: '#7a6c5d' }}>
@@ -468,14 +468,14 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                               hospital: { label: 'Hospital', bg: '#fbeeee', color: '#993232' },
                               school: { label: 'School', bg: '#edf6ef', color: '#236136' },
                               college: { label: 'College', bg: '#fdf4e7', color: '#8a5a19' },
-                            }[n.category] || { label: n.category, bg: '#f2ece2', color: '#5c5349' };
+                            }[n.category] || { label: n.category, bg: '#e6f1fa', color: '#5c5349' };
                             return (
                               <div
                                 key={idx}
                                 style={{
                                   padding: '10px 12px',
                                   borderRadius: 10,
-                                  background: '#faf7f2',
+                                  background: 'rgba(240, 249, 255, 0.72)',
                                   border: '1px solid #ebe3d6',
                                   display: 'flex',
                                   flexDirection: 'column',
@@ -496,12 +496,12 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                                   >
                                     {catMeta.label}
                                   </span>
-                                  <strong style={{ fontSize: '0.8rem', color: '#1c1917' }}>
+                                  <strong style={{ fontSize: '0.8rem', color: '#0f172a' }}>
                                     ~{n.distanceKm} km
                                   </strong>
                                 </div>
                                 <div style={{ fontSize: '0.81rem', fontWeight: 600, color: '#2b241d', lineHeight: 1.35 }}>
-                                  <MapPin size={11} style={{ verticalAlign: -1, marginRight: 4, color: '#9c7a54' }} />
+                                  <MapPin size={11} style={{ verticalAlign: -1, marginRight: 4, color: '#1d5b8c' }} />
                                   {n.name}
                                 </div>
                               </div>

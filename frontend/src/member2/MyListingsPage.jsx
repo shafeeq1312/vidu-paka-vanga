@@ -61,18 +61,21 @@ export default function MyListingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-6 px-5 py-10 md:px-8">
+    <div className="mx-auto max-w-[1380px] space-y-6 px-5 py-10 md:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[clamp(2rem,3vw,2.75rem)] font-semibold tracking-tight text-espresso">
-            My listings
+          <span className="inline-flex rounded-full bg-sky-soft px-3 py-1 text-[12px] font-bold text-sky-mid">
+            Owner Workspace
+          </span>
+          <h1 className="mt-2.5 text-[clamp(1.85rem,3vw,2.5rem)] font-extrabold tracking-tight text-slate-900">
+            My houses
           </h1>
-          <p className="mt-1 text-[17px] text-walnut">
-            Manage review status, room capture specs, and availability.
+          <p className="mt-1 text-[15px] text-slate-500">
+            Manage approval status, media uploads, and property availability.
           </p>
         </div>
-        <Link to="/properties/new" className="inline-flex items-center gap-1.5 bg-olive px-5 py-3 text-[15px] font-semibold text-paper hover:bg-olive-dark">
-          <Plus size={16} /> Post property
+        <Link to="/properties/new" className="inline-flex items-center gap-1.5 rounded-full bg-sky-deep px-5 py-3 text-[14px] font-bold text-white shadow-[0_8px_20px_rgba(15,41,66,0.2)] transition hover:bg-sky-mid">
+          <Plus size={16} /> Upload House
         </Link>
       </div>
 
@@ -82,17 +85,17 @@ export default function MyListingsPage() {
       {loading ? (
         <Loading label="Loading listings" />
       ) : items.length === 0 ? (
-        <div className="bg-paper-soft p-14 text-center">
-          <h3 className="text-2xl font-semibold text-espresso">No properties yet</h3>
-          <p className="mt-2 text-[16px] text-walnut">Post your first listing to get started.</p>
-          <Link to="/properties/new" className="mt-6 inline-flex items-center gap-1.5 bg-olive px-5 py-2.5 text-[15px] font-medium text-paper">
-            <Plus size={15} /> Post property
+        <div className="rounded-3xl border border-slate-200/80 bg-white p-14 text-center shadow-[0_10px_28px_rgba(15,23,42,0.05)]">
+          <h3 className="text-2xl font-bold text-slate-900">No properties yet</h3>
+          <p className="mt-2 text-[15px] text-slate-500">Publish your first Rent or Sale listing to get started.</p>
+          <Link to="/properties/new" className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-sky-deep px-6 py-3 text-[14px] font-bold text-white transition hover:bg-sky-mid">
+            <Plus size={15} /> Upload House
           </Link>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {items.map((item) => (
-            <div key={item._id} className="flex flex-wrap items-start justify-between gap-5 bg-paper-soft p-5">
+            <div key={item._id} className="flex flex-wrap items-start justify-between gap-5 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-[0_8px_24px_rgba(15,23,42,0.05)] transition hover:shadow-[0_14px_34px_rgba(15,23,42,0.09)]">
               <div className="flex flex-1 flex-wrap items-start gap-5">
                 <img
                   src={item.images?.[0] ? getMediaUrl(item.images[0]) : PLACEHOLDER_SVG}
@@ -100,7 +103,7 @@ export default function MyListingsPage() {
                   onError={(e) => {
                     e.currentTarget.src = PLACEHOLDER_SVG;
                   }}
-                  className="h-24 w-36 shrink-0 object-cover bg-paper-deep"
+                  className="h-24 w-36 shrink-0 rounded-2xl bg-slate-100 object-cover"
                 />
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap gap-1.5">
@@ -125,11 +128,11 @@ export default function MyListingsPage() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <Link to={`/properties/${item._id}/edit`} className="inline-flex items-center gap-1.5 bg-paper-deep px-3.5 py-2 text-[14px] font-medium text-espresso hover:bg-sand-light">
-                  <Edit3 size={14} /> Edit
+                <Link to={`/properties/${item._id}/edit`} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-[13px] font-semibold text-slate-800 transition hover:bg-slate-100">
+                  <Edit3 size={13} /> Edit
                 </Link>
                 {item.status === 'draft' && (
-                  <button type="button" onClick={() => updateStatus(item._id, 'pending')} className="inline-flex items-center gap-1.5 bg-olive px-3.5 py-2 text-[14px] font-medium text-paper cursor-pointer">
+                  <button type="button" onClick={() => updateStatus(item._id, 'pending')} className="inline-flex items-center gap-1.5 rounded-full bg-sky-mid px-4 py-2 text-[13px] font-bold text-white transition hover:bg-sky-deep cursor-pointer">
                     <Send size={13} /> Submit
                   </button>
                 )}
@@ -138,28 +141,28 @@ export default function MyListingsPage() {
                     <button
                       type="button"
                       onClick={() => updateStatus(item._id, item.listingType === 'rent' ? 'rented' : 'sold')}
-                      className="bg-paper-deep px-3.5 py-2 text-[14px] font-medium text-espresso hover:bg-sand-light cursor-pointer"
+                      className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-[13px] font-semibold text-slate-800 transition hover:bg-slate-100 cursor-pointer"
                     >
                       Mark {item.listingType === 'rent' ? 'rented' : 'sold'}
                     </button>
                     <button
                       type="button"
                       onClick={() => updateStatus(item._id, 'unavailable')}
-                      className="bg-paper-deep px-3.5 py-2 text-[14px] font-medium text-espresso hover:bg-sand-light cursor-pointer"
+                      className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-[13px] font-semibold text-slate-800 transition hover:bg-slate-100 cursor-pointer"
                     >
                       Hide
                     </button>
                   </>
                 )}
                 {['sold', 'rented', 'unavailable'].includes(item.status) && (
-                  <button type="button" onClick={() => updateStatus(item._id, 'pending')} className="bg-paper-deep px-3.5 py-2 text-[14px] font-medium text-espresso cursor-pointer">
+                  <button type="button" onClick={() => updateStatus(item._id, 'pending')} className="rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-[13px] font-semibold text-slate-800 transition hover:bg-slate-100 cursor-pointer">
                     Re-list
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => handleDelete(item._id)}
-                  className="bg-rust-soft px-3 py-2 text-rust hover:bg-rust hover:text-paper cursor-pointer"
+                  className="rounded-full bg-red-50 px-3 py-2 text-red-600 transition hover:bg-red-600 hover:text-white cursor-pointer"
                   aria-label="Delete listing"
                 >
                   <Trash2 size={14} />

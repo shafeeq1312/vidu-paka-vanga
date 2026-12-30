@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 
 const notificationSchema = new mongoose.Schema(
   {
@@ -48,10 +48,12 @@ const notificationSchema = new mongoose.Schema(
   }
 );
 
-const Notification = mongoose.model(
-  'Member4Notification',
-  notificationSchema,
-  'member4_notifications'
-);
+const Notification =
+  mongoose.models.Member4Notification ||
+  mongoose.model(
+    'Member4Notification',
+    notificationSchema,
+    'member4_notifications'
+  );
 
 export default Notification;

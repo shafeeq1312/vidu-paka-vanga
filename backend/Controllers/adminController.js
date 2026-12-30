@@ -1,8 +1,8 @@
-const User = require('../Models/User');
+﻿const User = require('../Models/User');
 const Property = require('../Models/Property');
 const Report = require('../Models/Report');
 const Favourite = require('../Models/Favourite');
-const Notification = require('../Models/Notification');
+const Notification = require('../Models/M1Notification');
 
 // GET /api/admin/stats
 const getStats = async (req, res, next) => {

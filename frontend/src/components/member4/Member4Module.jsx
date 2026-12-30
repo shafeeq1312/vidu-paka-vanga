@@ -14,8 +14,13 @@ export default function Member4Module({
   initialTab = 'studio',
   showNavbar = true,
   selectedProperty = null,
+  onViewPropertyInExplore,
 }) {
   const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [aiStatus, setAiStatus] = useState({ provider: 'demo', liveAiConfigured: false });
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -67,7 +72,7 @@ export default function Member4Module({
 
   return (
     <div className="app-shell">
-      {showNavbar && (
+      {showNavbar ? (
         <Navbar
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -76,7 +81,59 @@ export default function Member4Module({
           onMarkRead={handleMarkRead}
           onMarkAllRead={handleMarkAllRead}
         />
-      )}
+      ) : activeTab !== 'enquiries' ? (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            padding: '22px 20px 0',
+          }}
+        >
+          <div
+            className="glass-bar"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: 6,
+              borderRadius: 9999,
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+            }}
+          >
+            {[
+              { id: 'studio', label: 'AI Design Studio' },
+              { id: 'designs', label: 'My Saved Designs' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                style={{
+                  cursor: 'pointer',
+                  borderRadius: 9999,
+                  padding: '9px 20px',
+                  fontSize: '0.86rem',
+                  fontWeight: 700,
+                  border: 'none',
+                  transition: 'all 180ms ease',
+                  background:
+                    activeTab === tab.id
+                      ? 'linear-gradient(180deg, #0f2942 0%, #1d5b8c 100%)'
+                      : 'transparent',
+                  color: activeTab === tab.id ? '#ffffff' : '#475569',
+                  boxShadow:
+                    activeTab === tab.id
+                      ? '0 8px 20px rgba(15, 41, 66, 0.24)'
+                      : 'none',
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <main className="page-container">
         {activeTab === 'studio' && (
@@ -104,14 +161,17 @@ export default function Member4Module({
             onSwitchUser={switchUser}
             showToast={showToast}
             selectedProperty={selectedProperty}
+            onViewPropertyInExplore={onViewPropertyInExplore}
             onNotificationsChanged={loadNotifications}
           />
         )}
       </main>
 
-      <footer className="footer">
-        Estate360 AI · Member 4 Module — AI Interior Design &amp; Property Enquiry Management
-      </footer>
+      {showNavbar && (
+        <footer className="footer">
+          Estate360 AI · Member 4 Module — AI Interior Design &amp; Property Enquiry Management
+        </footer>
+      )}
 
       <Toast toast={toast} onDismiss={dismissToast} />
     </div>

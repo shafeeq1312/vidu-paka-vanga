@@ -1,7 +1,7 @@
-const User = require('../Models/User');
+﻿const User = require('../Models/User');
 const Property = require('../Models/Property');
 const Favourite = require('../Models/Favourite');
-const Notification = require('../Models/Notification');
+const Notification = require('../Models/M1Notification');
 const { toPublicUploadUrl } = require('../Middleware/upload');
 
 // GET /api/users/me
@@ -37,12 +37,7 @@ const updateMe = async (req, res, next) => {
     if (req.body.bio !== undefined) {
       updates.bio = String(req.body.bio).trim().slice(0, 400);
     }
-    if (req.body.role === 'seeker' || req.body.role === 'owner') {
-      // Allow switching between seeker and owner, never self-elevate to admin
-      if (req.user.role !== 'admin') {
-        updates.role = req.body.role;
-      }
-    }
+    // Account role is locked after registration and cannot be changed via profile update
     if (req.file) {
       updates.avatarUrl = toPublicUploadUrl(req.file.filename);
     } else if (req.body.removeAvatar === 'true') {

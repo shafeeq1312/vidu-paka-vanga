@@ -18,19 +18,43 @@ const QUICK_DISTRICTS = [
   'Kanyakumari',
 ];
 
+const HERO_SLIDES = [
+  { src: '/images/login-villa.jpg', alt: 'Luxury glass villa with turquoise plunge pool' },
+  { src: '/images/signup-villa.jpg', alt: 'Modern tropical duplex residence in daylight' },
+  { src: '/images/nestview-3d-backdrop.jpg', alt: 'Sunlit 3D isometric courtyard villa' },
+];
+
 export default function Member3Module({
+  initialQuery = '',
+  initialListingType = 'all',
+  initialPropertyId = '',
+  canManageMedia = false,
   onNotify,
   onEnquireProperty,
   onDesignProperty,
 }) {
-  const [searchQuery, setSearchQuery] = useState('');
+  const normalizedInitialType =
+    initialListingType === 'rent' || initialListingType === 'sale'
+      ? initialListingType
+      : 'all';
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [heroSlide, setHeroSlide] = useState(0);
 
-  const [selectedDistrict, setSelectedDistrict] = useState('');
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setHeroSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 6000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const [selectedDistrict, setSelectedDistrict] = useState(
+    !initialQuery && normalizedInitialType !== 'all' ? 'All' : ''
+  );
   const [selectedArea, setSelectedArea] = useState('');
-  const [listingType, setListingType] = useState('all');
+  const [listingType, setListingType] = useState(normalizedInitialType);
   const [bhk, setBhk] = useState('');
   const [areaRange, setAreaRange] = useState('');
   const [budget, setBudget] = useState('');
@@ -255,17 +279,24 @@ export default function Member3Module({
   );
 
   useEffect(() => {
-    if (navigator.permissions?.query) {
-      navigator.permissions
-        .query({ name: 'geolocation' })
-        .then((status) => {
-          if (status.state === 'granted') {
-            detectCurrentLocation({ auto: true });
-          }
-        })
-        .catch(() => {});
+    const nextType =
+      initialListingType === 'rent' || initialListingType === 'sale'
+        ? initialListingType
+        : 'all';
+    setListingType(nextType);
+    if (initialQuery) {
+      setSearchQuery(initialQuery);
+      setActiveSection('listings');
+      runSearchQuery(initialQuery, nextType);
+    } else if (nextType !== 'all') {
+      setSearchQuery('');
+      setSelectedArea('');
+      setSelectedDistrict('All');
+      setActiveSection('listings');
     }
-  }, [detectCurrentLocation]);
+  }, [initialQuery, initialListingType]);
+
+  // Note: Do NOT auto-select user location on refresh; users click "Near Me" or pick a district explicitly.
 
   const loadNearby = useCallback(async (place, cat, radKm) => {
     if (!place) return;
@@ -293,6 +324,29 @@ export default function Member3Module({
     }
   }, [selectedProperty, nearbyCategory, nearbyRadiusKm, loadNearby]);
 
+  // Auto-open a specific explored property when navigated from /enquiries? or /explore?property=<id>
+  useEffect(() => {
+    if (!initialPropertyId) return;
+    let cancelled = false;
+    member3Api
+      .getPropertiesWithDistance({ district: 'All', listingType: 'all' })
+      .then((res) => {
+        if (cancelled) return;
+        const found = (res.data || []).find(
+          (p) => String(p.id) === String(initialPropertyId) || String(p._id) === String(initialPropertyId)
+        );
+        if (found) {
+          setSelectedDistrict(found.district || 'All');
+          setSelectedProperty(found);
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [initialPropertyId]);
+
   const openPropertyDetails = (prop) => {
     setSelectedProperty(prop);
     setStatusMsg('');
@@ -307,8 +361,9 @@ export default function Member3Module({
     });
   };
 
-  const runSearchQuery = async (queryText) => {
+  const runSearchQuery = async (queryText, listingTypeOverride) => {
     const q = String(queryText || '').trim();
+    const activeType = listingTypeOverride ?? listingType;
     if (q.length < 2) {
       notify(
         'Please type a district, city, or area in Tamil Nadu (e.g., Dindigul, Palani, Anna Nagar).',
@@ -320,15 +375,25 @@ export default function Member3Module({
     setStatusMsg('');
     setShowSuggestions(false);
     try {
-      const res = await member3Api.searchLocations(q, listingType);
+      const res = await member3Api.searchLocations(q, activeType);
       const foundProps = res.properties || [];
       setProperties(foundProps);
+      setActiveSection('listings');
       if (foundProps.length > 0) {
-        if (foundProps[0].district) {
-          setSelectedDistrict(foundProps[0].district);
+        const uniqueDistricts = [...new Set(foundProps.map((p) => p.district).filter(Boolean))];
+        const uniqueAreas = [...new Set(foundProps.map((p) => p.area).filter(Boolean))];
+        const nextDistrict = uniqueDistricts.length === 1 ? uniqueDistricts[0] : 'All';
+        const nextArea = uniqueAreas.length === 1 ? uniqueAreas[0] : '';
+        // Preserve exact search results instead of overwriting them on this state sync
+        if (nextDistrict !== selectedDistrict || nextArea !== selectedArea) {
+          skipNextDistrictLoadRef.current = true;
         }
+        setSelectedDistrict(nextDistrict);
+        setSelectedArea(nextArea);
         scrollToResults();
       } else {
+        setSelectedDistrict('');
+        setSelectedArea('');
         notify(
           `No matching properties found for "${q}". Try another Tamil Nadu area or district.`,
           'info'
@@ -413,9 +478,9 @@ export default function Member3Module({
         nearbyPlaces={nearbyPlaces}
         nearbySource={nearbySource}
         loadingNearby={loadingNearby}
-        onUploadPanorama={handleUploadPanorama}
-        onUpload3dModel={handleUpload3dModel}
-        onDeleteMedia={handleDeleteMedia}
+        onUploadPanorama={canManageMedia ? handleUploadPanorama : null}
+        onUpload3dModel={canManageMedia ? handleUpload3dModel : null}
+        onDeleteMedia={canManageMedia ? handleDeleteMedia : null}
         uploadingPano={uploadingPano}
         uploading3d={uploading3d}
         onEnquireProperty={onEnquireProperty}
@@ -427,13 +492,28 @@ export default function Member3Module({
 
   return (
     <div className="m3-wrap fade-up">
-      {/* Editorial Hero Banner + Integrated Glassmorphic Search Dock */}
-      <section className="m3-hero" ref={searchBoxRef} style={{ zIndex: 30 }}>
-        <img
-          src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80"
-          alt="Luxury Tamil Nadu Villa"
-          className="m3-hero-bg"
-        />
+      {/* Editorial Hero Banner + Animated 3-Villa Slideshow + Liquid-Glass Search Dock */}
+      <section className="m3-hero" ref={searchBoxRef} style={{ zIndex: 40 }}>
+        <div className="m3-hero-bg-wrap">
+          {HERO_SLIDES.map((slide, idx) => (
+            <img
+              key={slide.src}
+              src={slide.src}
+              alt={slide.alt}
+              className={`m3-hero-bg ${idx === heroSlide ? 'active' : ''}`}
+            />
+          ))}
+        </div>
+        <div className="m3-hero-dots" aria-hidden="true">
+          {HERO_SLIDES.map((slide, idx) => (
+            <button
+              key={slide.src}
+              type="button"
+              onClick={() => setHeroSlide(idx)}
+              className={`m3-hero-dot ${idx === heroSlide ? 'active' : ''}`}
+            />
+          ))}
+        </div>
         <div className="m3-hero-overlay">
           <span className="hero-kicker">
             <Compass size={13} />
@@ -450,12 +530,20 @@ export default function Member3Module({
               runSearchQuery(searchQuery);
             }}
             className="m3-search-dock"
+            style={{ position: 'relative', zIndex: 60 }}
           >
             <div style={{ flex: 1, minWidth: 220, position: 'relative' }}>
               <input
                 type="text"
                 className="input"
-                style={{ border: 'none', background: '#faf7f2' }}
+                style={{
+                  border: '1px solid rgba(255,255,255,0.45)',
+                  background: 'rgba(255,255,255,0.92)',
+                  color: '#0f172a',
+                  borderRadius: 999,
+                  paddingLeft: 18,
+                  fontWeight: 600,
+                }}
                 placeholder="Search Dindigul, Chennai..."
                 value={searchQuery}
                 onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
@@ -464,16 +552,17 @@ export default function Member3Module({
 
               {showSuggestions && suggestions.length > 0 && (
                 <div
+                  className="m3-suggestions-dropdown"
                   style={{
                     position: 'absolute',
                     top: 'calc(100% + 10px)',
                     left: 0,
                     right: 0,
-                    zIndex: 60,
+                    zIndex: 250,
                     background: '#ffffff',
-                    border: '1px solid var(--border-strong, #d4c8b6)',
-                    borderRadius: 16,
-                    boxShadow: '0 18px 40px rgba(28, 25, 23, 0.2)',
+                    border: '1px solid #cbd5e1',
+                    borderRadius: 18,
+                    boxShadow: '0 22px 48px rgba(15, 41, 66, 0.28)',
                     maxHeight: 310,
                     overflowY: 'auto',
                     overscrollBehavior: 'contain',
@@ -488,7 +577,7 @@ export default function Member3Module({
                         width: '100%',
                         padding: '11px 15px',
                         border: 'none',
-                        borderBottom: '1px solid #f2ece2',
+                        borderBottom: '1px solid #f1f5f9',
                         background: 'transparent',
                         textAlign: 'left',
                         display: 'flex',
@@ -497,10 +586,10 @@ export default function Member3Module({
                         cursor: 'pointer',
                       }}
                     >
-                      <MapPin size={15} style={{ color: '#9c7a54', flexShrink: 0 }} />
+                      <MapPin size={15} style={{ color: '#ea580c', flexShrink: 0 }} />
                       <div>
-                        <div style={{ fontSize: '0.89rem', fontWeight: 600 }}>{item.name}</div>
-                        <div style={{ fontSize: '0.76rem', color: '#6b6257' }}>{item.displayName}</div>
+                        <div style={{ fontSize: '0.89rem', fontWeight: 700, color: '#0f172a' }}>{item.name}</div>
+                        <div style={{ fontSize: '0.76rem', color: '#64748b' }}>{item.displayName}</div>
                       </div>
                     </button>
                   ))}
@@ -508,25 +597,25 @@ export default function Member3Module({
               )}
             </div>
 
-            <button type="submit" className="btn btn-primary" disabled={searching}>
+            <button type="submit" className="glass-btn-accent inline-flex items-center gap-2 px-6 py-2.5 text-[14px] font-bold" disabled={searching}>
               {searching ? <Loader2 size={16} className="spin" /> : <Search size={16} />}
               Search
             </button>
 
             <button
               type="button"
-              className="btn btn-secondary"
+              className="m3-nearme-btn inline-flex cursor-pointer items-center gap-2 rounded-full border border-sky-300/45 bg-slate-900/80 px-5 py-2.5 text-[14px] font-bold text-white shadow-lg backdrop-blur-xl transition hover:bg-slate-900"
               onClick={() => detectCurrentLocation({ auto: false })}
               disabled={locatingMe}
               title="Use my current GPS location to find nearby Rent & Sale homes"
             >
-              {locatingMe ? <Loader2 size={16} className="spin" /> : <LocateFixed size={16} />}
+              {locatingMe ? <Loader2 size={16} className="spin" /> : <LocateFixed size={16} className="text-sky-300" />}
               Near Me
             </button>
 
             <button
               type="button"
-              className="btn btn-soft"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/45 bg-white/20 px-5 py-2.5 text-[14px] font-bold text-white backdrop-blur-xl transition hover:bg-white/30"
               onClick={() => setShowOverviewMap((p) => !p)}
             >
               <MapIcon size={16} />
@@ -534,7 +623,7 @@ export default function Member3Module({
             </button>
           </form>
 
-          <div className="m3-district-strip">
+          <div className="m3-district-strip" style={{ position: 'relative', zIndex: 1 }}>
             {QUICK_DISTRICTS.map((d) => (
               <button
                 key={d}
@@ -542,9 +631,11 @@ export default function Member3Module({
                 className={`m3-cat-pill ${selectedDistrict === d ? 'active' : ''}`}
                 style={{
                   flexShrink: 0,
-                  background: selectedDistrict === d ? '#9c7a54' : 'rgba(255,255,255,0.16)',
-                  borderColor: selectedDistrict === d ? '#9c7a54' : 'rgba(255,255,255,0.28)',
+                  background: selectedDistrict === d ? 'linear-gradient(180deg, #0284c7 0%, #0369a1 100%)' : 'rgba(255,255,255,0.18)',
+                  borderColor: selectedDistrict === d ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.34)',
                   color: '#fff',
+                  backdropFilter: 'blur(12px)',
+                  boxShadow: selectedDistrict === d ? '0 8px 20px rgba(2,132,199,0.36)' : 'none',
                 }}
                 onClick={() => {
                   setSelectedDistrict(d);
@@ -604,10 +695,10 @@ export default function Member3Module({
           </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: '0.82rem', color: '#6b6257', fontWeight: 500 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: '0.84rem', color: '#475569', fontWeight: 500 }}>
           <span>
             Location:{' '}
-            <strong style={{ color: '#1c1917' }}>
+            <strong style={{ color: '#0f172a' }}>
               {!selectedDistrict
                 ? 'Not selected yet'
                 : selectedDistrict === 'All'
@@ -619,7 +710,7 @@ export default function Member3Module({
             <button
               type="button"
               className="m3-badge"
-              style={{ cursor: 'pointer', border: '1px solid #d4c8b6' }}
+              style={{ cursor: 'pointer', border: '1px solid #cbd5e1', background: '#e6f1fa', color: '#0f2942' }}
               onClick={() => setSelectedArea('')}
               title="Clear area filter to show all properties in this district"
             >
@@ -632,17 +723,55 @@ export default function Member3Module({
       {activeSection === 'analyzer' ? (
         <MarketCostAnalyzer district={selectedDistrict || 'Dindigul'} />
       ) : !selectedDistrict && properties.length === 0 ? (
-        <section className="m3-card" style={{ textAlign: 'center', padding: '42px 24px' }} ref={resultsRef}>
-          <div className="upload-icon-wrap" style={{ margin: '0 auto 14px' }}>
-            <MapPin size={26} />
+        <section className="m3-card space-y-8" ref={resultsRef}>
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-soft px-3.5 py-1 text-[12px] font-bold text-sky-mid">
+              <Compass size={13} /> 38 Districts · Rent &amp; Sale
+            </span>
+            <h2 className="mt-3 text-[clamp(1.6rem,2.6vw,2.2rem)] font-extrabold tracking-tight text-slate-900">
+              Choose a Destination to Explore Homes
+            </h2>
+            <p className="mt-2 text-[15px] text-slate-500">
+              Pick a popular district below, search any locality above, or tap <strong>Near Me</strong> for live GPS homes around you.
+            </p>
           </div>
-          <h2 className="step-title" style={{ marginBottom: 8 }}>
-            Choose a Location to Explore Homes
-          </h2>
-          <p className="step-desc" style={{ maxWidth: 540, margin: '0 auto 22px' }}>
-            Search any Tamil Nadu city or locality above, click <strong>Near Me</strong> in the search bar, or pick a district below to view Rent &amp; Sale homes.
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { name: 'Chennai', tag: 'Metro & Coastal', img: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=700&q=75' },
+              { name: 'Dindigul', tag: 'Foothills & Villas', img: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=700&q=75' },
+              { name: 'Coimbatore', tag: 'IT & Garden Homes', img: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=700&q=75' },
+              { name: 'Madurai', tag: 'Heritage & Duplexes', img: 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=700&q=75' },
+            ].map((city) => (
+              <button
+                key={city.name}
+                type="button"
+                onClick={() => {
+                  setSelectedDistrict(city.name);
+                  setSelectedArea('');
+                  setSearchQuery(city.name);
+                  scrollToResults();
+                }}
+                className="group relative h-44 cursor-pointer overflow-hidden rounded-3xl border border-white/80 text-left shadow-[0_12px_28px_rgba(15,41,66,0.12)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_42px_rgba(15,41,66,0.2)]"
+              >
+                <img
+                  src={city.img}
+                  alt={city.name}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0f2942]/90 via-[#0f2942]/30 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-sky-200">
+                    {city.tag}
+                  </div>
+                  <div className="text-xl font-extrabold">{city.name}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <button
               type="button"
               className="btn btn-primary"
@@ -650,26 +779,26 @@ export default function Member3Module({
             >
               Browse All 38 Districts
             </button>
+            {districts.length > 0 && (
+              <div style={{ minWidth: 260 }}>
+                <select
+                  className="select"
+                  value={selectedDistrict}
+                  onChange={(e) => {
+                    setSelectedDistrict(e.target.value);
+                    setSelectedArea('');
+                  }}
+                >
+                  <option value="">-- Select Any Tamil Nadu District --</option>
+                  {districts.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
-          {districts.length > 0 && (
-            <div style={{ maxWidth: 320, margin: '0 auto' }}>
-              <select
-                className="select"
-                value={selectedDistrict}
-                onChange={(e) => {
-                  setSelectedDistrict(e.target.value);
-                  setSelectedArea('');
-                }}
-              >
-                <option value="">-- Select Any Tamil Nadu District --</option>
-                {districts.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
         </section>
       ) : (
         <div ref={resultsRef}>

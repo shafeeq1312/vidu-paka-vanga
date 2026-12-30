@@ -1,4 +1,5 @@
 import express from 'express';
+import { createRequire } from 'module';
 import {
   createInteriorPreview,
   deleteDesign,
@@ -7,7 +8,12 @@ import {
 } from '../controllers/aiController.js';
 import { uploadRoomImage } from '../middleware/uploadMiddleware.js';
 
+const require = createRequire(import.meta.url);
+const { protect } = require('../Middleware/auth.js');
+
 const router = express.Router();
+
+router.use(protect);
 
 router.post(
   '/interior-preview',

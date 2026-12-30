@@ -23,6 +23,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { resolveM3Url } from './member3Api.js';
+import LuxuryHouseWalkthrough from './LuxuryHouseWalkthrough.jsx';
 
 function createWoodTexture() {
   const canvas = document.createElement('canvas');
@@ -1237,6 +1238,7 @@ export default function Model3DViewer({
   const models3d = property?.models3d || [];
   const [activeIdx, setActiveIdx] = useState(0);
   const [stationId, setStationId] = useState('exterior');
+  const [viewerEngine, setViewerEngine] = useState('luxury14');
   const [walkMode, setWalkMode] = useState(false);
   const [interiorMode, setInteriorMode] = useState('empty');
   const [timeOfDay, setTimeOfDay] = useState('day');
@@ -1278,8 +1280,9 @@ export default function Model3DViewer({
   const modelUrl = activeModel ? resolveM3Url(activeModel.modelUrl) : '';
 
   useEffect(() => {
+    if (!modelUrl) return undefined;
     const container = containerRef.current;
-    if (!container) return;
+    if (!container) return undefined;
 
     let animId = 0;
     setModelError('');
@@ -1536,7 +1539,7 @@ export default function Model3DViewer({
       controls.dispose();
       renderer.dispose();
     };
-  }, [modelUrl, property?.id, property?.architectureStyle, property?.themeColor]);
+  }, [modelUrl, viewerEngine, property?.id, property?.architectureStyle, property?.themeColor]);
 
   const goToStation = (station, notifyParent = true) => {
     setStationId(station.id);
@@ -1703,15 +1706,22 @@ export default function Model3DViewer({
         </div>
         <span className="m3-badge">
           <Box size={13} />
-          {models3d.length > 0 ? 'Custom 3D model loaded' : 'Walkable 3D Villa + Lush Garden'}
+          {models3d.length > 0
+            ? 'Custom 3D model loaded'
+            : '15-View Luxury 3D · Street, Gate & Live Weather'}
         </span>
       </div>
 
+      {models3d.length === 0 ? (
+        <LuxuryHouseWalkthrough property={property} />
+      ) : (
+      <>
       {/* Organized 3D Controls Dock */}
       <div
+        className="m3-3d-dock"
         style={{
-          background: '#faf6ef',
-          border: '1px solid #e6ded1',
+          background: '#f4f8fc',
+          border: '1px solid #cbd5e1',
           borderRadius: 16,
           padding: '12px 14px',
           marginBottom: 14,
@@ -1728,7 +1738,7 @@ export default function Model3DViewer({
               fontWeight: 700,
               letterSpacing: '0.08em',
               textTransform: 'uppercase',
-              color: '#836442',
+              color: '#1d5b8c',
               minWidth: 68,
               flexShrink: 0,
             }}
@@ -1763,7 +1773,7 @@ export default function Model3DViewer({
             flexWrap: 'wrap',
             gap: 10,
             paddingTop: 10,
-            borderTop: '1px solid #ebe3d6',
+            borderTop: '1px solid var(--border-soft, #e2e8f0)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -1773,7 +1783,7 @@ export default function Model3DViewer({
                 fontWeight: 700,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
-                color: '#836442',
+                color: '#1d5b8c',
                 minWidth: 68,
               }}
             >
@@ -2117,6 +2127,8 @@ export default function Model3DViewer({
             </div>
           ))}
         </div>
+      )}
+      </>
       )}
 
       {onUpload3dModel && (

@@ -114,12 +114,15 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] space-y-8 px-5 py-10 md:px-8">
+    <div className="mx-auto max-w-[1380px] space-y-8 px-5 py-10 md:px-8">
       <div>
-        <h1 className="text-[clamp(2rem,3vw,2.75rem)] font-semibold tracking-tight text-espresso">
+        <span className="inline-flex rounded-full bg-orange-50 px-3 py-1 text-[12px] font-bold text-ember">
+          Admin Console
+        </span>
+        <h1 className="mt-2.5 text-[clamp(1.85rem,3vw,2.5rem)] font-extrabold tracking-tight text-slate-900">
           Moderation Desk
         </h1>
-        <p className="mt-1 text-[17px] text-walnut">
+        <p className="mt-1 text-[15px] text-slate-500">
           Review submitted homes, resolve reports, and manage member accounts.
         </p>
       </div>
@@ -128,32 +131,32 @@ export default function AdminDashboardPage() {
       <Notice message={message} variant="success" />
 
       {stats && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="bg-paper-soft p-6">
-            <div className="text-[14px] text-tobacco">Total users</div>
-            <div className="mt-1 text-4xl font-semibold tabular-nums text-espresso">{stats.totalUsers}</div>
-            <div className="mt-1 text-[13px] text-sand">{stats.suspendedUsers} suspended</div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+            <div className="text-[13px] font-semibold text-slate-500">Total users</div>
+            <div className="mt-1.5 text-4xl font-extrabold tabular-nums text-slate-900">{stats.totalUsers}</div>
+            <div className="mt-1 text-[12px] font-medium text-slate-400">{stats.suspendedUsers} suspended</div>
           </div>
-          <div className="bg-paper-soft p-6">
-            <div className="text-[14px] text-tobacco">Total listings</div>
-            <div className="mt-1 text-4xl font-semibold tabular-nums text-espresso">{stats.totalListings}</div>
-            <div className="mt-1 text-[13px] text-sand">{stats.approvedListings} live</div>
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+            <div className="text-[13px] font-semibold text-slate-500">Total listings</div>
+            <div className="mt-1.5 text-4xl font-extrabold tabular-nums text-slate-900">{stats.totalListings}</div>
+            <div className="mt-1 text-[12px] font-medium text-slate-400">{stats.approvedListings} live</div>
           </div>
-          <div className="bg-ochre p-6 text-espresso">
-            <div className="text-[14px] font-medium">Awaiting review</div>
-            <div className="mt-1 text-4xl font-semibold tabular-nums">{stats.pendingListings}</div>
-            <div className="mt-1 text-[13px]">Needs approval</div>
+          <div className="rounded-3xl bg-ember p-6 text-white shadow-[0_12px_28px_rgba(234,88,12,0.22)]">
+            <div className="text-[13px] font-semibold text-orange-100">Awaiting review</div>
+            <div className="mt-1.5 text-4xl font-extrabold tabular-nums">{stats.pendingListings}</div>
+            <div className="mt-1 text-[12px] text-orange-100/85">Needs approval</div>
           </div>
-          <div className="bg-tobacco p-6 text-paper">
-            <div className="text-[14px] text-paper/80">Open reports</div>
-            <div className="mt-1 text-4xl font-semibold tabular-nums">{stats.openReports}</div>
-            <div className="mt-1 text-[13px] text-paper/70">Flagged listings</div>
+          <div className="rounded-3xl bg-sky-deep p-6 text-white shadow-[0_12px_28px_rgba(15,41,66,0.22)]">
+            <div className="text-[13px] font-semibold text-sky-200">Open reports</div>
+            <div className="mt-1.5 text-4xl font-extrabold tabular-nums">{stats.openReports}</div>
+            <div className="mt-1 text-[12px] text-sky-200/80">Flagged listings</div>
           </div>
         </div>
       )}
 
-      <div className="bg-paper-soft p-6 md:p-8">
-        <div className="mb-6 flex flex-wrap gap-2">
+      <div className="glass-card p-6 md:p-8">
+        <div className="mb-6 inline-flex flex-wrap gap-1.5 rounded-full border border-slate-200/80 bg-slate-100/80 p-1.5">
           {[
             { id: 'listings', label: `Listings (${stats?.totalListings ?? 0})` },
             { id: 'reports', label: `Reports (${stats?.openReports ?? 0})` },
@@ -163,8 +166,8 @@ export default function AdminDashboardPage() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`px-4 py-2 text-[15px] font-medium transition cursor-pointer ${
-                tab === item.id ? 'bg-olive text-paper' : 'bg-paper text-espresso hover:bg-paper-deep'
+              className={`cursor-pointer rounded-full px-5 py-2 text-[14px] font-bold transition ${
+                tab === item.id ? 'bg-sky-deep text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900'
               }`}
             >
               {item.label}
@@ -179,7 +182,7 @@ export default function AdminDashboardPage() {
             <select
               value={listingFilter}
               onChange={(e) => setListingFilter(e.target.value)}
-              className="bg-paper px-4 py-2.5 text-[15px] text-espresso outline-none"
+              className="rounded-xl border border-slate-200 bg-white/90 px-4 py-2.5 text-[14px] font-semibold text-slate-800 outline-none focus:border-sky-mid focus:ring-4 focus:ring-sky-mid/10"
               aria-label="Filter listings by status"
             >
               <option value="all">All statuses</option>
@@ -190,19 +193,19 @@ export default function AdminDashboardPage() {
               <option value="draft">Draft</option>
             </select>
 
-            <div className="overflow-x-auto bg-paper">
-              <table className="w-full text-left text-[15px]">
-                <thead className="bg-paper-deep text-[13px] font-semibold text-tobacco">
+            <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/85">
+              <table className="w-full text-left text-[14px]">
+                <thead className="bg-slate-50/90 text-[12px] font-bold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th className="px-4 py-3">Property</th>
-                    <th className="px-4 py-3">Owner</th>
-                    <th className="px-4 py-3">Price</th>
-                    <th className="px-4 py-3">3D / 360</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Actions</th>
+                    <th className="px-4 py-3.5">Property</th>
+                    <th className="px-4 py-3.5">Owner</th>
+                    <th className="px-4 py-3.5">Price</th>
+                    <th className="px-4 py-3.5">3D / 360</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-paper-deep">
+                <tbody className="divide-y divide-slate-100">
                   {listings.length === 0 ? (
                     <tr><td colSpan={6} className="px-4 py-6 text-sand">No listings found.</td></tr>
                   ) : (
@@ -233,7 +236,7 @@ export default function AdminDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => handleListingStatus(item._id, 'approved')}
-                                className="inline-flex items-center gap-1 bg-olive px-2.5 py-1.5 text-[13px] font-medium text-paper hover:bg-olive-dark cursor-pointer"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-sky-mid px-3 py-1.5 text-[12.5px] font-bold text-white transition hover:bg-sky-deep"
                               >
                                 <Check size={13} /> Approve
                               </button>
@@ -242,7 +245,7 @@ export default function AdminDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => handleListingStatus(item._id, 'rejected')}
-                                className="inline-flex items-center gap-1 bg-paper-deep px-2.5 py-1.5 text-[13px] font-medium text-espresso hover:bg-sand-light cursor-pointer"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-700 transition hover:bg-slate-100"
                               >
                                 <X size={13} /> Reject
                               </button>
@@ -251,7 +254,7 @@ export default function AdminDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => handleListingStatus(item._id, 'hidden')}
-                                className="inline-flex items-center gap-1 bg-paper-deep px-2.5 py-1.5 text-[13px] font-medium text-espresso hover:bg-sand-light cursor-pointer"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-700 transition hover:bg-slate-100"
                               >
                                 <EyeOff size={13} /> Hide
                               </button>
@@ -259,7 +262,7 @@ export default function AdminDashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleDeleteListing(item._id)}
-                              className="inline-flex items-center bg-rust-soft px-2.5 py-1.5 text-[13px] text-rust hover:bg-rust hover:text-paper cursor-pointer"
+                              className="inline-flex cursor-pointer items-center rounded-full bg-red-50 px-3 py-1.5 text-[12.5px] text-red-600 transition hover:bg-red-600 hover:text-white"
                               aria-label="Delete listing"
                             >
                               <Trash2 size={13} />
@@ -288,7 +291,7 @@ export default function AdminDashboardPage() {
 
             <div className="overflow-x-auto bg-paper">
               <table className="w-full text-left text-[15px]">
-                <thead className="bg-paper-deep text-[13px] font-semibold text-tobacco">
+                <thead className="bg-slate-50/90 text-[12px] font-bold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Property</th>
                     <th className="px-4 py-3">Reporter</th>
@@ -360,7 +363,7 @@ export default function AdminDashboardPage() {
 
             <div className="overflow-x-auto bg-paper">
               <table className="w-full text-left text-[15px]">
-                <thead className="bg-paper-deep text-[13px] font-semibold text-tobacco">
+                <thead className="bg-slate-50/90 text-[12px] font-bold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th className="px-4 py-3">Name</th>
                     <th className="px-4 py-3">Contact</th>
@@ -385,7 +388,7 @@ export default function AdminDashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleUserStatus(u._id, 'suspended')}
-                              className="bg-rust px-3 py-1.5 text-[13px] font-medium text-paper cursor-pointer"
+                              className="cursor-pointer rounded-full bg-red-600 px-3.5 py-1.5 text-[12.5px] font-bold text-white hover:bg-red-700"
                             >
                               Suspend
                             </button>
@@ -393,7 +396,7 @@ export default function AdminDashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleUserStatus(u._id, 'active')}
-                              className="bg-olive px-3 py-1.5 text-[13px] font-medium text-paper cursor-pointer"
+                              className="cursor-pointer rounded-full bg-sky-mid px-3.5 py-1.5 text-[12.5px] font-bold text-white hover:bg-sky-deep"
                             >
                               Restore
                             </button>

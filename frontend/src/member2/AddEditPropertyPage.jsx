@@ -202,19 +202,24 @@ export default function AddEditPropertyPage() {
 
   if (loading) return <Loading label="Loading listing" />;
 
-  const inputCls = 'w-full bg-paper px-3.5 py-2.5 text-[15px] text-espresso outline-none focus:ring-2 focus:ring-olive';
+  const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/85 px-4 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-sky-mid focus:bg-white focus:ring-4 focus:ring-sky-mid/10';
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-5 py-10 md:px-8">
       <div>
-        <Link to="/my-listings" className="inline-flex items-center gap-1.5 text-[15px] text-tobacco hover:text-espresso">
-          <ArrowLeft size={15} /> Back to My Listings
+        <Link to="/my-listings" className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-slate-600 transition hover:text-sky-mid">
+          <ArrowLeft size={15} /> Back to My Houses
         </Link>
-        <h1 className="mt-3 text-[clamp(2rem,3.4vw,2.8rem)] font-semibold tracking-tight text-espresso">
-          {isEditing ? 'Edit property' : 'Post a property'}
+        <div className="mt-3">
+          <span className="inline-flex rounded-full bg-sky-soft px-3 py-1 text-[12px] font-bold text-sky-mid">
+            Owner Listing Studio
+          </span>
+        </div>
+        <h1 className="mt-2 text-[clamp(1.9rem,3.2vw,2.6rem)] font-extrabold tracking-tight text-slate-900">
+          {isEditing ? 'Edit property' : 'Upload a house'}
         </h1>
-        <p className="mt-1 text-[17px] text-walnut">
-          Add the listing details plus optional spatial properties so a 3D or 360-degree converter can read this house directly.
+        <p className="mt-1 text-[15px] text-slate-500">
+          Add complete property details, photos, location, and optional 3D / 360° room info.
         </p>
       </div>
 
@@ -228,8 +233,8 @@ export default function AddEditPropertyPage() {
         }}
       >
         {/* Property Basics */}
-        <section className="space-y-5 bg-paper-soft p-6 md:p-8">
-          <h2 className="text-2xl font-semibold text-espresso">Property details</h2>
+        <section className="glass-card space-y-5 p-6 md:p-8">
+          <h2 className="text-xl font-bold text-slate-900">Property details</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block space-y-1 sm:col-span-2">
               <span className="text-[14px] font-medium text-espresso">Title *</span>
@@ -285,8 +290,8 @@ export default function AddEditPropertyPage() {
         </section>
 
         {/* Location */}
-        <section className="space-y-5 bg-paper-soft p-6 md:p-8">
-          <h2 className="text-2xl font-semibold text-espresso">Location</h2>
+        <section className="glass-card space-y-5 p-6 md:p-8">
+          <h2 className="text-xl font-bold text-slate-900">Location</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block space-y-1 sm:col-span-2">
               <span className="text-[14px] font-medium text-espresso">Street address *</span>
@@ -312,9 +317,9 @@ export default function AddEditPropertyPage() {
         </section>
 
         {/* Amenities & Photos */}
-        <section className="space-y-6 bg-paper-soft p-6 md:p-8">
+        <section className="glass-card space-y-6 p-6 md:p-8">
           <div className="space-y-3">
-            <h2 className="text-2xl font-semibold text-espresso">Amenities</h2>
+            <h2 className="text-xl font-bold text-slate-900">Amenities</h2>
             <div className="flex flex-wrap gap-2">
               {AMENITIES_LIST.map((amenity) => (
                 <button
@@ -371,7 +376,7 @@ export default function AddEditPropertyPage() {
         </section>
 
         {/* 3D & 360° Capture Specification Inputs (No conversion performed here) */}
-        <section className="space-y-6 bg-tobacco p-6 text-paper md:p-8">
+        <section className="space-y-6 rounded-3xl border border-sky-deep/20 bg-gradient-to-br from-[#0f2942] via-[#153e63] to-[#1d5b8c] p-6 text-white shadow-[0_18px_42px_rgba(15,41,66,0.2)] md:p-8">
           <div>
             <h2 className="text-2xl font-semibold text-paper">3D &amp; 360° Capture Inputs</h2>
             <p className="mt-1 text-[15px] text-paper/80">
@@ -506,7 +511,7 @@ export default function AddEditPropertyPage() {
             ) : (
               <div className="space-y-4">
                 {tour.rooms.map((room, idx) => (
-                  <div key={idx} className="space-y-3 bg-tobacco p-4">
+                  <div key={idx} className="space-y-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[14px] font-semibold text-ochre">Room {idx + 1}</span>
                       <button
@@ -601,14 +606,14 @@ export default function AddEditPropertyPage() {
             type="button"
             disabled={submitting}
             onClick={() => submit('draft')}
-            className="bg-paper-deep px-5 py-3 text-[15px] font-medium text-espresso hover:bg-sand-light disabled:opacity-60 cursor-pointer"
+            className="cursor-pointer rounded-full border border-slate-200 bg-white px-6 py-3 text-[14.5px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
           >
             Save as draft
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="bg-olive px-7 py-3 text-[15px] font-semibold text-paper hover:bg-olive-dark disabled:opacity-60 cursor-pointer"
+            className="cursor-pointer rounded-full bg-sky-deep px-8 py-3 text-[14.5px] font-bold text-white shadow-[0_10px_24px_rgba(15,41,66,0.24)] transition hover:bg-sky-mid disabled:opacity-60"
           >
             {submitting ? 'Saving...' : isEditing ? 'Save & submit' : 'Submit for review'}
           </button>

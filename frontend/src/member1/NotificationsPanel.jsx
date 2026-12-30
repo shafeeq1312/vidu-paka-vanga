@@ -55,13 +55,15 @@ export default function NotificationsPanel() {
   const unread = items.filter((n) => !n.isRead).length;
 
   return (
-    <div className="bg-paper-soft p-6 md:p-8">
+    <div className="glass-card p-6 md:p-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <Bell size={18} className="text-olive" />
-          <h3 className="text-xl font-semibold text-espresso">Notifications</h3>
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-sky-soft text-sky-mid">
+            <Bell size={18} />
+          </span>
+          <h3 className="text-xl font-bold text-slate-900">Notifications</h3>
           {unread > 0 && (
-            <span className="bg-rust px-2 py-0.5 text-[13px] font-semibold text-paper">
+            <span className="rounded-full bg-ember px-2.5 py-0.5 text-[12px] font-bold text-white">
               {unread} new
             </span>
           )}
@@ -70,7 +72,7 @@ export default function NotificationsPanel() {
           <button
             type="button"
             onClick={markAllRead}
-            className="inline-flex items-center gap-1.5 bg-paper-deep px-3 py-1.5 text-[14px] font-medium text-espresso transition hover:bg-sand-light cursor-pointer"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50"
           >
             <CheckCheck size={14} /> Mark all read
           </button>
@@ -82,30 +84,34 @@ export default function NotificationsPanel() {
       {loading ? (
         <Loading label="Loading notifications" />
       ) : items.length === 0 ? (
-        <p className="text-[16px] text-tobacco">
+        <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-8 text-center text-[14.5px] text-slate-500">
           No updates yet. Listing reviews and account messages appear here.
-        </p>
+        </div>
       ) : (
         <div className="flex flex-col gap-3">
           {items.map((note) => (
             <div
               key={note._id}
-              className={`p-4 ${note.isRead ? 'bg-paper' : 'bg-moss-soft'}`}
+              className={`rounded-2xl border p-4 transition ${
+                note.isRead
+                  ? 'border-slate-100 bg-slate-50/70'
+                  : 'border-sky-200 bg-sky-soft/65'
+              }`}
             >
               <div className="flex items-start justify-between gap-3">
-                <strong className="text-[16px] font-semibold text-espresso">{note.title}</strong>
+                <strong className="text-[15px] font-bold text-slate-900">{note.title}</strong>
                 {!note.isRead && (
                   <button
                     type="button"
                     onClick={() => markRead(note._id)}
-                    className="shrink-0 text-[13px] font-medium text-olive underline underline-offset-4 cursor-pointer"
+                    className="shrink-0 cursor-pointer text-[12.5px] font-bold text-sky-mid hover:underline"
                   >
                     Mark read
                   </button>
                 )}
               </div>
-              <p className="mt-1 text-[15px] text-walnut">{note.message}</p>
-              <p className="mt-1.5 text-[13px] text-sand">
+              <p className="mt-1 text-[14px] text-slate-600">{note.message}</p>
+              <p className="mt-1.5 text-[12px] text-slate-400">
                 {new Date(note.createdAt).toLocaleString()}
               </p>
             </div>

@@ -25,10 +25,15 @@ const { notFound, errorHandler } = require('./Middleware/errorHandler.js');
 const app = express();
 const allowedOrigins = env.clientOrigin.split(',').map((origin) => origin.trim()).filter(Boolean);
 
+const isLocalDevOrigin = (origin) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(String(origin || ''));
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      if (!origin || allowedOrigins.includes(origin) || isLocalDevOrigin(origin)) {
+        return callback(null, true);
+      }
       return callback(new Error(`Origin ${origin} not allowed by CORS`));
     },
     credentials: true,

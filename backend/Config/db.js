@@ -1,14 +1,17 @@
-const mongoose = require('mongoose');
+﻿import mongoose from 'mongoose';
+import { env } from './env.js';
 
-const connectDB = async () => {
-  const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/smart_property_platform';
+export async function connectDB() {
   try {
-    const conn = await mongoose.connect(uri);
-    console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
-  } catch (err) {
-    console.error('MongoDB connection error:', err.message);
-    process.exit(1);
+    mongoose.set('strictQuery', true);
+    const conn = await mongoose.connect(env.mongoUri, {
+      serverSelectionTimeoutMS: 5000,
+    });
+    console.log(`[DB] Connected to MongoDB: ${conn.connection.host}/${conn.connection.name}`);
+    return conn;
+  } catch (error) {
+    console.error(`[DB] MongoDB connection failed: ${error.message}`);
+    console.error('[DB] Make sure MongoDB is running or update MONGODB_URI in your .env file.');
+    throw error;
   }
-};
-
-module.exports = connectDB;
+}

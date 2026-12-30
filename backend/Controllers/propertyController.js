@@ -1,7 +1,7 @@
-const Property = require('../Models/Property');
+﻿const Property = require('../Models/Property');
 const Favourite = require('../Models/Favourite');
 const Report = require('../Models/Report');
-const Notification = require('../Models/Notification');
+const Notification = require('../Models/M1Notification');
 const { toPublicUploadUrl } = require('../Middleware/upload');
 
 const parseJson = (value, fallback) => {
@@ -148,7 +148,7 @@ const createProperty = async (req, res, next) => {
       virtualTour,
     } = req.body;
 
-    // Any authenticated active user (seeker, owner, or admin) can upload a house for rent or sale.
+    // The property route limits listing creation to owners and administrators.
     const imageFiles = req.files?.images || [];
     const floorPlanFiles = req.files?.floorPlan || [];
     const uploadedImages = imageFiles.map((f) => toPublicUploadUrl(f.filename));

@@ -1,9 +1,9 @@
-import express from 'express';
+﻿import express from 'express';
 import {
   getNotifications,
   markAllNotificationsRead,
   markNotificationRead,
-} from '../controllers/notificationController.js';
+} from '../controllers/m4NotificationController.js';
 
 const router = express.Router();
 

@@ -54,6 +54,24 @@ export async function triggerImageDownload(url, filename = 'estate360-design.png
   }
 }
 
+const STUDIO_HERO_SLIDES = [
+  {
+    src: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1400&q=85',
+    alt: 'Modern luxury living room interior',
+    tag: 'Living Room',
+  },
+  {
+    src: 'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=1400&q=85',
+    alt: 'Serene contemporary master bedroom interior',
+    tag: 'Master Bedroom',
+  },
+  {
+    src: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1400&q=85',
+    alt: 'Bright minimalist modular kitchen interior',
+    tag: 'Modern Kitchen',
+  },
+];
+
 export default function DesignStudioPage({
   activeUser,
   aiStatus,
@@ -74,6 +92,14 @@ export default function DesignStudioPage({
   const [previewUrl, setPreviewUrl] = useState('');
   const [imageSize, setImageSize] = useState({ width: 1024, height: 768 });
   const [dragging, setDragging] = useState(false);
+  const [heroSlide, setHeroSlide] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setHeroSlide((prev) => (prev + 1) % STUDIO_HERO_SLIDES.length);
+    }, 5500);
+    return () => window.clearInterval(id);
+  }, []);
 
   const [roomType, setRoomType] = useState('');
   const [designStyle, setDesignStyle] = useState('');
@@ -520,21 +546,37 @@ export default function DesignStudioPage({
 
   return (
     <div className="fade-up" ref={topRef}>
-      {/* Editorial Hero Banner */}
+      {/* Animated Interior Hero Showcase */}
       <section className="hero-banner-card">
-        <img
-          src={FALLBACK_INTERIOR_IMAGE}
-          alt="Luxury cream interior design showcase"
-        />
+        <div className="hero-banner-bg-wrap">
+          {STUDIO_HERO_SLIDES.map((slide, idx) => (
+            <img
+              key={slide.src}
+              src={slide.src}
+              alt={slide.alt}
+              className={`hero-banner-slide ${idx === heroSlide ? 'active' : ''}`}
+            />
+          ))}
+        </div>
+        <div className="m3-hero-dots" aria-hidden="true">
+          {STUDIO_HERO_SLIDES.map((slide, idx) => (
+            <button
+              key={slide.src}
+              type="button"
+              onClick={() => setHeroSlide(idx)}
+              className={`m3-hero-dot ${idx === heroSlide ? 'active' : ''}`}
+            />
+          ))}
+        </div>
         <div className="hero-banner-overlay">
           <div>
             <span className="hero-kicker">
               <Sparkles size={13} />
-              AI Interior Design Studio
+              AI Interior Design Studio · {STUDIO_HERO_SLIDES[heroSlide].tag}
             </span>
             <h1>Design Your Dream Room</h1>
             <p>
-              Upload your room photo, choose your favourite style, and see how your room could look.
+              Upload your room photo, choose your favourite style, and see how your room could look before you move in.
             </p>
           </div>
         </div>

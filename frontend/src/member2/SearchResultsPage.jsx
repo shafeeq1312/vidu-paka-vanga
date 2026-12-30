@@ -167,9 +167,24 @@ export default function SearchResultsPage() {
             Filter by city, budget, amenities, or 3D / 360-degree capture readiness.
           </p>
         </div>
-        <span className="text-[15px] text-tobacco tabular-nums">
-          {results.total} {results.total === 1 ? 'listing' : 'listings'}
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-[15px] text-tobacco tabular-nums">
+            {results.total} {results.total === 1 ? 'listing' : 'listings'}
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              navigate(
+                draft.q
+                  ? `/explore?q=${encodeURIComponent(draft.q)}`
+                  : '/explore'
+              )
+            }
+            className="inline-flex items-center gap-1.5 bg-espresso px-4 py-2 text-[14px] font-semibold text-paper transition hover:bg-walnut cursor-pointer"
+          >
+            Explore on 360° &amp; Maps →
+          </button>
+        </div>
       </div>
 
       {/* Top Search Bar */}

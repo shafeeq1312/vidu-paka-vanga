@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  /* Existing Member 1 & Member 2 palette preserved untouched */
-  --color-paper: #efeae0;
-  --color-paper-deep: #e4ddd0;
-  --color-paper-soft: #f7f4ed;
-  --color-espresso: #26160b;
-  --color-tobacco: #472913;
-  --color-walnut: #5a361d;
-  --color-olive: #4c5718;
-  --color-olive-dark: #3b4412;
-  --color-ochre: #c79a3e;
-  --color-sand: #9c8870;
-  --color-sand-light: #c8bba6;
-  --color-rust: #8f2d1b;
-  --color-rust-soft: #f4e2dd;
-  --color-moss-soft: #e4e8d2;
+  /* Unified NestView Daylight palette applied across Members 1, 2, 3 & 4 */
+  --color-paper: #f4f8fc;
+  --color-paper-deep: #e2e8f0;
+  --color-paper-soft: #ffffff;
+  --color-espresso: #0f172a;
+  --color-tobacco: #475569;
+  --color-walnut: #334155;
+  --color-olive: #1d5b8c;
+  --color-olive-dark: #0f2942;
+  --color-ochre: #ea580c;
+  --color-sand: #64748b;
+  --color-sand-light: #cbd5e1;
+  --color-rust: #dc2626;
+  --color-rust-soft: #fef2f2;
+  --color-moss-soft: #e6f1fa;
 
   /* Fresh Daylight Homepage palette */
   --color-hero-bg: #f4f8fc;
@@ -26,9 +26,9 @@
   --color-ember-dark: #c2410c;
   --color-ink-dark: #0f172a;
 
-  /* Typography */
-  --font-display: "Zilla Slab", Georgia, serif;
-  --font-sans: "Zilla Slab", Georgia, serif;
+  /* Unified Typography */
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-modern: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -39,102 +39,235 @@
     background-color: var(--color-paper);
     color: var(--color-espresso);
   }
+
+  body {
+    min-height: 100svh;
+    background:
+      radial-gradient(ellipse 90% 55% at 12% -6%, rgba(186, 230, 253, 0.52), transparent 60%),
+      radial-gradient(ellipse 75% 45% at 92% 4%, rgba(224, 242, 254, 0.62), transparent 55%),
+      radial-gradient(ellipse 60% 45% at 50% 100%, rgba(254, 215, 170, 0.2), transparent 60%),
+      #f4f8fc;
+    background-attachment: fixed;
+  }
 }
 
-/* iPhone / Liquid-Glass transparent button system */
+/* iPhone / iOS 26 Liquid-Glass optical refraction system */
 @layer components {
-  .glass-bar {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.34) 100%);
-    backdrop-filter: blur(22px) saturate(165%);
-    -webkit-backdrop-filter: blur(22px) saturate(165%);
-    border: 1px solid rgba(255, 255, 255, 0.78);
+  .glass-card {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.68) 0%,
+      rgba(240, 249, 255, 0.48) 52%,
+      rgba(255, 255, 255, 0.58) 100%
+    );
+    backdrop-filter: blur(28px) saturate(190%) contrast(1.03);
+    -webkit-backdrop-filter: blur(28px) saturate(190%) contrast(1.03);
+    border: 1px solid rgba(255, 255, 255, 0.85);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.92),
-      0 10px 30px rgba(15, 23, 42, 0.08);
+      inset 0 1.5px 0 rgba(255, 255, 255, 1),
+      inset 0 -1px 0 rgba(186, 230, 253, 0.42),
+      0 20px 50px rgba(15, 41, 66, 0.1),
+      0 4px 12px rgba(15, 41, 66, 0.05);
+    border-radius: 1.75rem;
+  }
+
+  .glass-bar {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.52) 0%,
+      rgba(255, 255, 255, 0.24) 48%,
+      rgba(224, 242, 254, 0.3) 100%
+    );
+    backdrop-filter: blur(30px) saturate(210%) contrast(1.05);
+    -webkit-backdrop-filter: blur(30px) saturate(210%) contrast(1.05);
+    border: 1px solid rgba(255, 255, 255, 0.82);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+      inset 0 -1px 1px rgba(14, 165, 233, 0.16),
+      0 14px 36px rgba(15, 23, 42, 0.11),
+      0 2px 6px rgba(15, 23, 42, 0.05);
+  }
+
+  .glass-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      transparent 18%,
+      rgba(255, 255, 255, 0.42) 44%,
+      rgba(255, 255, 255, 0.1) 54%,
+      transparent 78%
+    );
+    opacity: 0.72;
   }
 
   .glass-btn {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.54) 0%, rgba(255, 255, 255, 0.28) 100%);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(255, 255, 255, 0.28) 52%,
+      rgba(240, 249, 255, 0.38) 100%
+    );
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.88);
     color: #0f172a;
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.95),
-      0 6px 18px rgba(15, 23, 42, 0.08);
+      inset 0 1.5px 0 rgba(255, 255, 255, 1),
+      inset 0 -1px 0 rgba(186, 230, 253, 0.4),
+      0 8px 22px rgba(15, 23, 42, 0.09);
     border-radius: 9999px;
-    transition: background 180ms ease, transform 140ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    transition: background 200ms ease, transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease, border-color 200ms ease;
     cursor: pointer;
   }
 
   .glass-btn:hover {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 255, 255, 0.48) 100%);
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(255, 255, 255, 0.5) 100%
+    );
+    transform: translateY(-1.5px) scale(1.02);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 1),
-      0 10px 24px rgba(15, 23, 42, 0.12);
+      inset 0 1.5px 0 rgba(255, 255, 255, 1),
+      0 12px 28px rgba(15, 23, 42, 0.14);
   }
 
   .glass-btn:active {
-    transform: scale(0.96);
+    transform: scale(0.95);
   }
 
   .glass-btn-dark {
-    background: linear-gradient(180deg, rgba(15, 23, 42, 0.56) 0%, rgba(15, 23, 42, 0.42) 100%);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    border: 1px solid rgba(255, 255, 255, 0.34);
-    color: #ffffff;
+    background: linear-gradient(
+      180deg,
+      rgba(15, 34, 58, 0.78) 0%,
+      rgba(15, 23, 42, 0.7) 55%,
+      rgba(22, 48, 78, 0.76) 100%
+    );
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    color: #ffffff !important;
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.28),
-      0 10px 26px rgba(15, 23, 42, 0.2);
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.36),
+      inset 0 -1px 0 rgba(56, 189, 248, 0.2),
+      0 12px 30px rgba(15, 23, 42, 0.24);
     border-radius: 9999px;
-    transition: background 180ms ease, transform 140ms ease, box-shadow 180ms ease;
+    transition: background 200ms ease, transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
     cursor: pointer;
   }
 
   .glass-btn-dark:hover {
-    background: linear-gradient(180deg, rgba(15, 23, 42, 0.74) 0%, rgba(15, 23, 42, 0.58) 100%);
+    background: linear-gradient(
+      180deg,
+      rgba(15, 41, 66, 0.82) 0%,
+      rgba(15, 23, 42, 0.72) 100%
+    );
+    transform: translateY(-1.5px) scale(1.02);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.36),
-      0 12px 30px rgba(15, 23, 42, 0.28);
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.46),
+      0 14px 34px rgba(15, 23, 42, 0.32);
   }
 
   .glass-btn-dark:active {
-    transform: scale(0.96);
+    transform: scale(0.95);
   }
 
   .glass-btn-accent {
-    background: linear-gradient(180deg, rgba(2, 132, 199, 0.78) 0%, rgba(3, 105, 161, 0.68) 100%);
-    backdrop-filter: blur(16px) saturate(160%);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: linear-gradient(
+      180deg,
+      rgba(14, 165, 233, 0.82) 0%,
+      rgba(2, 132, 199, 0.72) 55%,
+      rgba(3, 105, 161, 0.8) 100%
+    );
+    backdrop-filter: blur(22px) saturate(200%);
+    -webkit-backdrop-filter: blur(22px) saturate(200%);
+    border: 1px solid rgba(255, 255, 255, 0.56);
     color: #ffffff;
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.48),
-      0 10px 26px rgba(2, 132, 199, 0.26);
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.62),
+      inset 0 -1px 0 rgba(125, 211, 252, 0.38),
+      0 12px 30px rgba(2, 132, 199, 0.32);
     border-radius: 9999px;
-    transition: background 180ms ease, transform 140ms ease, box-shadow 180ms ease;
+    transition: background 200ms ease, transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
     cursor: pointer;
   }
 
   .glass-btn-accent:hover {
-    background: linear-gradient(180deg, rgba(2, 132, 199, 0.92) 0%, rgba(3, 105, 161, 0.84) 100%);
+    background: linear-gradient(
+      180deg,
+      rgba(56, 189, 248, 0.92) 0%,
+      rgba(2, 132, 199, 0.86) 100%
+    );
+    transform: translateY(-1.5px) scale(1.02);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.55),
-      0 12px 30px rgba(2, 132, 199, 0.34);
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.72),
+      0 16px 36px rgba(2, 132, 199, 0.42);
   }
 
   .glass-btn-accent:active {
-    transform: scale(0.96);
+    transform: scale(0.95);
   }
 
   .glass-hud {
     background: rgba(15, 23, 42, 0.5);
-    border: 1px solid rgba(255, 255, 255, 0.26);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.28);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
       0 12px 30px rgba(15, 23, 42, 0.22);
   }
+}
+
+/* Liquid Glass upgrade for Member 3 & 4 panels across ALL pages */
+.m3-card,
+.step-card,
+.studio-sidebar,
+.enquiry-item-card,
+.design-card,
+.m3-details-jumpbar,
+.studio-stepper,
+.segmented-tabs {
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+}
+
+html:not(.dark) .m3-card,
+html:not(.dark) .step-card,
+html:not(.dark) .studio-sidebar,
+html:not(.dark) .enquiry-item-card,
+html:not(.dark) .design-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(240, 249, 255, 0.52) 55%,
+    rgba(255, 255, 255, 0.64) 100%
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.9) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(186, 230, 253, 0.35),
+    0 20px 50px rgba(15, 41, 66, 0.09) !important;
+}
+
+/* Keep property cards sleek translucent glass over the live 3D house */
+html:not(.dark) main .grid > article {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(240, 249, 255, 0.72) 100%
+  ) !important;
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border-color: rgba(255, 255, 255, 0.92) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 16px 38px rgba(15, 41, 66, 0.09) !important;
 }
 
 @keyframes floatSlow {
@@ -142,15 +275,1679 @@
   50% { transform: translateY(-10px); }
 }
 
+@keyframes orbDrift1 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(6vw, 4vh, 0) scale(1.12); }
+}
+
+@keyframes orbDrift2 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-7vw, 6vh, 0) scale(1.15); }
+}
+
+@keyframes orbDrift3 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(5vw, -5vh, 0) scale(1.08); }
+}
+
+@keyframes cloudGlide {
+  0% { transform: translate3d(-18vw, 0, 0); }
+  50% { transform: translate3d(18vw, -10px, 0); }
+  100% { transform: translate3d(-18vw, 0, 0); }
+}
+
+@keyframes prismFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(12deg); }
+  50% { transform: translate3d(14px, -22px, 0) rotate(22deg); }
+}
+
+@keyframes villaFloat {
+  0%, 100% { transform: scale(1.06) translate3d(0, 0, 0); }
+  50% { transform: scale(1.1) translate3d(-1.4%, -1.1%, 0); }
+}
+
+@keyframes authVillaZoom {
+  0%, 100% { transform: scale(1.02) translate3d(0, 0, 0); }
+  50% { transform: scale(1.12) translate3d(-1.8%, -1.2%, 0); }
+}
+
+.auth-villa-zoom {
+  will-change: transform;
+  animation: authVillaZoom 18s ease-in-out infinite;
+}
+
+@keyframes sunbeamSweep {
+  0%, 100% { opacity: 0.28; transform: translate3d(-12%, -6%, 0) rotate(-18deg); }
+  50% { opacity: 0.52; transform: translate3d(14%, 4%, 0) rotate(-14deg); }
+}
+
+@keyframes cardFloatIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ambient-villa-bg {
+  will-change: transform;
+  animation: villaFloat 24s ease-in-out infinite;
+}
+
+.ambient-sunbeam {
+  position: absolute;
+  top: -20%;
+  left: -15%;
+  width: 65vw;
+  height: 140vh;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 48%,
+    rgba(255, 255, 255, 0.12) 60%,
+    transparent 100%
+  );
+  filter: blur(28px);
+  will-change: transform, opacity;
+  animation: sunbeamSweep 18s ease-in-out infinite;
+}
+
+/* =========================================================
+   GLOBAL DARK MODE (html.dark) — Sleek Midnight Glass UI
+   ========================================================= */
+html.dark {
+  --bg-cream: #0b1623;
+  --bg-surface: #112236;
+  --bg-beige: #162c45;
+  --bg-sand: #1e3a57;
+  --border-soft: rgba(148, 163, 184, 0.2);
+  --border-strong: rgba(148, 163, 184, 0.34);
+  --ink-primary: #f8fafc;
+  --ink-secondary: #cbd5e1;
+  --ink-muted: #94a3b8;
+  --accent-bronze: #38bdf8;
+  --accent-bronze-hover: #0ea5e9;
+  --accent-bronze-soft: rgba(56, 189, 248, 0.16);
+  --color-paper: #0b1623;
+  --color-paper-deep: #15283d;
+  --color-paper-soft: #102032;
+  --color-espresso: #f8fafc;
+  --color-tobacco: #cbd5e1;
+  --color-walnut: #cbd5e1;
+  --color-sand: #94a3b8;
+  color-scheme: dark;
+}
+
+html.dark body {
+  background:
+    radial-gradient(ellipse 90% 55% at 12% -6%, rgba(14, 165, 233, 0.18), transparent 60%),
+    radial-gradient(ellipse 75% 45% at 92% 4%, rgba(30, 64, 175, 0.22), transparent 55%),
+    #08111c;
+  color: #f8fafc;
+}
+
+html.dark .glass-bar {
+  background: linear-gradient(180deg, rgba(15, 29, 46, 0.78) 0%, rgba(10, 22, 36, 0.68) 100%);
+  border-color: rgba(148, 163, 184, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+html.dark .glass-card,
+html.dark .m3-card,
+html.dark .step-card,
+html.dark .studio-sidebar,
+html.dark .enquiry-item-card,
+html.dark .design-card {
+  background: linear-gradient(180deg, rgba(16, 32, 50, 0.86) 0%, rgba(11, 22, 35, 0.82) 100%);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #f8fafc;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 44px rgba(0, 0, 0, 0.42);
+}
+
+html.dark .glass-btn {
+  background: rgba(30, 50, 74, 0.74);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #f8fafc;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+html.dark .glass-btn:hover {
+  background: rgba(38, 66, 98, 0.9);
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/88,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80,
+html.dark .bg-white\/75,
+html.dark .bg-white\/70,
+html.dark .bg-white\/65,
+html.dark .bg-white\/60,
+html.dark .bg-white\/55,
+html.dark .bg-white\/50 {
+  background-color: rgba(16, 32, 50, 0.88) !important;
+}
+
+html.dark .bg-sky-50\/85,
+html.dark .bg-sky-50 {
+  background-color: rgba(14, 165, 233, 0.22) !important;
+  border-color: rgba(56, 189, 248, 0.65) !important;
+}
+
+html.dark .bg-orange-50\/85,
+html.dark .bg-orange-50 {
+  background-color: rgba(234, 88, 12, 0.22) !important;
+  border-color: rgba(251, 146, 60, 0.65) !important;
+}
+
+html.dark .text-sky-mid\/80 {
+  color: #38bdf8 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/75,
+html.dark .bg-slate-50\/90,
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/80 {
+  background-color: rgba(24, 44, 68, 0.78) !important;
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700,
+html.dark .text-espresso {
+  color: #f8fafc !important;
+}
+
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-slate-400,
+html.dark .text-tobacco {
+  color: #cbd5e1 !important;
+}
+
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-white\/85,
+html.dark .border-white\/80,
+html.dark .border-white\/75,
+html.dark .border-white\/90 {
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+html.dark .input,
+html.dark .select,
+html.dark .textarea,
+html.dark input:not([type='checkbox']):not([type='radio']):not([type='range']),
+html.dark select,
+html.dark textarea {
+  background-color: rgba(9, 20, 34, 0.82) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  color: #f8fafc !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+html.dark .m3-nearby-item,
+html.dark .m3-details-jumpbar,
+html.dark .studio-stepper,
+html.dark .segmented-tabs,
+html.dark .persona-pill,
+html.dark .owner-actions-panel,
+html.dark .enquiry-message-box {
+  background: rgba(16, 32, 50, 0.84) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #f8fafc !important;
+}
+
+html.dark .m3-section-tab,
+html.dark .m3-cat-pill,
+html.dark .studio-step-pill {
+  background: rgba(24, 44, 68, 0.82);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #e2e8f0;
+}
+
+html.dark .m3-nearby-item h4,
+html.dark .step-title,
+html.dark .enquiry-card-title {
+  color: #f8fafc !important;
+}
+
+html.dark .m3-distance-meta,
+html.dark .step-desc,
+html.dark .enquiry-card-meta {
+  color: #cbd5e1 !important;
+}
+
+html.dark footer {
+  background: rgba(10, 20, 33, 0.82) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+  color: #cbd5e1 !important;
+}
+
+html.dark .auth-glass-card {
+  background: linear-gradient(160deg, rgba(14, 27, 44, 0.86) 0%, rgba(18, 36, 58, 0.82) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.3) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 28px 72px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* Home page & global readable text colors in Dark Mode */
+html.dark .bg-hero-bg {
+  background-color: #08111c !important;
+}
+
+html.dark .text-ink-dark,
+html.dark h1,
+html.dark h2,
+html.dark h3,
+html.dark h4,
+html.dark strong {
+  color: #f8fafc !important;
+}
+
+html.dark .home-route section h1 {
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
+}
+
+html.dark .home-route section p,
+html.dark p,
+html.dark label > span {
+  color: #dbeafe;
+}
+
+html.dark .text-sky-mid {
+  color: #38bdf8 !important;
+}
+
+html.dark .bg-sky-soft {
+  background-color: rgba(56, 189, 248, 0.16) !important;
+}
+
+/* Sleek iPhone Liquid Glass Center Navbar Capsule (Light & Dark) */
+.nav-capsule {
+  background: rgba(255, 255, 255, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 4px 16px rgba(15, 41, 66, 0.06);
+}
+
+.nav-pill-active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(240, 249, 255, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 1);
+  color: #0f2942 !important;
+}
+
+html.dark .nav-capsule {
+  background: rgba(8, 20, 36, 0.56);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 20px rgba(0, 0, 0, 0.28);
+}
+
+html.dark .nav-pill-idle {
+  color: #cbd5e1 !important;
+}
+
+html.dark .nav-pill-idle:hover {
+  background: rgba(56, 189, 248, 0.14) !important;
+  color: #ffffff !important;
+}
+
+html.dark .nav-pill-active {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+  border: 1px solid rgba(186, 230, 253, 0.65) !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+    0 6px 18px rgba(2, 132, 199, 0.48) !important;
+}
+
+html.dark .glass-bar .text-slate-700,
+html.dark .glass-bar .text-slate-600 {
+  color: #e2e8f0 !important;
+}
+
+html.dark .glass-bar .bg-white\/90,
+html.dark .glass-bar .bg-white\/85 {
+  background-color: rgba(56, 189, 248, 0.2) !important;
+  color: #ffffff !important;
+}
+
+html.dark .glass-btn:hover {
+  color: #ffffff !important;
+}
+
+html.dark .shadow-\[0_10px_28px_rgba\(15\,23\,42\,0\.06\)\] {
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38) !important;
+}
+
+html.dark article {
+  background-color: rgba(16, 32, 50, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-white:hover {
+  background-color: rgba(30, 58, 87, 0.85) !important;
+}
+
+/* Keep hero overlay & white pill badges crystal-sharp */
+html.dark .m3-hero-overlay h1,
+html.dark .hero-banner-overlay h1,
+html.dark .bg-sky-deep,
+html.dark .bg-ember {
+  color: #ffffff !important;
+}
+
+html.dark .m3-search-dock {
+  background: linear-gradient(180deg, rgba(15, 29, 46, 0.84) 0%, rgba(10, 22, 36, 0.78) 100%);
+  border-color: rgba(56, 189, 248, 0.28);
+}
+
+html.dark .studio-step-pill.done {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+}
+
+html.dark .bg-white\/90.px-2\.5 {
+  background-color: rgba(15, 29, 46, 0.88) !important;
+  color: #f8fafc !important;
+}
+
+html.dark .result-image-card,
+html.dark .summary-item,
+html.dark .upload-dropzone,
+html.dark .room-card,
+html.dark .style-card,
+html.dark .furniture-chip {
+  background-color: rgba(16, 32, 50, 0.84) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #f8fafc !important;
+}
+
+/* Fix Explore Dark Mode Dropdown, 3D Controls Dock, Filter Drawer & Property Info Cards */
+html.dark .m3-suggestions-dropdown {
+  background: #0e1f33 !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65) !important;
+}
+
+html.dark .m3-suggestions-dropdown button {
+  border-bottom-color: rgba(148, 163, 184, 0.16) !important;
+  color: #f8fafc !important;
+}
+
+html.dark .m3-suggestions-dropdown button:hover {
+  background: rgba(56, 189, 248, 0.16) !important;
+}
+
+html.dark .m3-suggestions-dropdown button div:first-child {
+  color: #f8fafc !important;
+}
+
+html.dark .m3-suggestions-dropdown button div:last-child {
+  color: #94a3b8 !important;
+}
+
+html.dark .m3-3d-dock {
+  background: rgba(14, 28, 45, 0.92) !important;
+  border-color: rgba(56, 189, 248, 0.24) !important;
+}
+
+html.dark .m3-3d-dock span {
+  color: #38bdf8 !important;
+}
+
+html.dark .m3-3d-dock button {
+  background: rgba(24, 44, 68, 0.9) !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark .m3-3d-dock .mode-switch {
+  background: rgba(8, 17, 28, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+}
+
+html.dark .m3-3d-dock .mode-switch button {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #cbd5e1 !important;
+}
+
+html.dark .m3-3d-dock .mode-switch button.active {
+  background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35) !important;
+}
+
+html.dark .m3-3d-dock button[style*='background: rgb(255, 255, 255)'],
+html.dark .m3-3d-dock button[style*='#ffffff'],
+html.dark .m3-3d-dock button[style*='#fff'],
+html.dark .m3-3d-dock button[aria-pressed='true'] {
+  background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+html.dark .m3-3d-dock div[style*='border-radius: 999'] {
+  background: rgba(8, 17, 28, 0.85) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+html.dark .m3-filter-drawer {
+  background: rgba(14, 28, 45, 0.92) !important;
+  border-color: rgba(56, 189, 248, 0.26) !important;
+}
+
+html.dark .m3-info-panel {
+  background: rgba(14, 28, 45, 0.9) !important;
+  border-color: rgba(56, 189, 248, 0.22) !important;
+  color: #f8fafc !important;
+}
+
+html.dark .m3-info-panel div[style*='text-transform: uppercase'] {
+  color: #38bdf8 !important;
+}
+
+html.dark .m3-info-panel span,
+html.dark .m3-info-panel a {
+  color: #cbd5e1 !important;
+}
+
+html.dark .m3-info-panel strong {
+  color: #f8fafc !important;
+}
+
+/* Global Dark Mode fix for .btn-secondary & .btn-soft (prevents white-on-white!) */
+html.dark .btn-secondary {
+  background: rgba(24, 44, 68, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.34) !important;
+  color: #f8fafc !important;
+}
+
+html.dark .btn-secondary:hover:not(:disabled) {
+  background: rgba(36, 66, 102, 0.96) !important;
+  color: #ffffff !important;
+}
+
+html.dark .btn-soft {
+  background: rgba(30, 58, 87, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark .m3-info-panel .m3-badge {
+  background: rgba(56, 189, 248, 0.18) !important;
+  color: #7dd3fc !important;
+}
+
+.m3-price-label {
+  color: #0f2942;
+  letter-spacing: -0.02em;
+}
+
+html.dark .m3-price-label {
+  color: #f8fafc !important;
+  text-shadow: 0 2px 14px rgba(56, 189, 248, 0.25);
+}
+
+.m3-save-btn {
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+}
+
+.m3-save-btn:hover:not(:disabled) {
+  background: #fff1f2;
+  border-color: #fb7185;
+  color: #e11d48;
+}
+
+html.dark .m3-save-btn {
+  background: rgba(24, 44, 68, 0.88);
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.34);
+}
+
+html.dark .m3-save-btn:hover:not(:disabled) {
+  background: rgba(225, 29, 72, 0.22);
+  border-color: rgba(251, 113, 133, 0.65);
+  color: #fda4af;
+}
+
+/* Explicit Register Role & Badge dark-mode high contrast */
+html.dark .auth-badge {
+  background: rgba(14, 165, 233, 0.18) !important;
+  border-color: rgba(56, 189, 248, 0.48) !important;
+  color: #7dd3fc !important;
+}
+
+html.dark .auth-role-card {
+  background: rgba(16, 32, 50, 0.78) !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
+}
+
+html.dark .auth-role-card:hover {
+  background: rgba(24, 48, 74, 0.9) !important;
+}
+
+html.dark .auth-role-card-seeker {
+  background: rgba(2, 132, 199, 0.28) !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.28) !important;
+}
+
+html.dark .auth-role-card-owner {
+  background: rgba(234, 88, 12, 0.26) !important;
+  border-color: #fb923c !important;
+  box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.28) !important;
+}
+
+html.dark .auth-role-title {
+  color: #ffffff !important;
+}
+
+html.dark .auth-role-sub {
+  color: #cbd5e1 !important;
+}
+
+html.dark .auth-role-icon:not(.bg-sky-600):not(.bg-ember) {
+  background: rgba(30, 58, 87, 0.85) !important;
+  color: #e2e8f0 !important;
+}
+
+/* Luxury 14-Room 3D Dock (Light & Dark crisp pill states) */
+html.dark .luxury-3d-dock {
+  background: rgba(14, 28, 45, 0.9) !important;
+  border-color: rgba(56, 189, 248, 0.24) !important;
+}
+
+html.dark .luxury-3d-dock .luxury-time-switch {
+  background: rgba(8, 17, 28, 0.85) !important;
+  border: 1px solid rgba(56, 189, 248, 0.24) !important;
+}
+
+html.dark .luxury-3d-dock .luxury-select-wrap {
+  background: rgba(8, 17, 28, 0.85) !important;
+  border-color: rgba(56, 189, 248, 0.24) !important;
+  color: #f8fafc !important;
+}
+
+html.dark .luxury-3d-dock .luxury-style-select {
+  background: transparent !important;
+  border: none !important;
+  color: #f8fafc !important;
+}
+
+html.dark .luxury-3d-dock .luxury-style-select option {
+  background: #0e1f33 !important;
+  color: #f8fafc !important;
+}
+
+/* Fullscreen floating HUD dock stays crisp dark-glass in both Light & Dark modes */
+:fullscreen .luxury-3d-dock {
+  background: rgba(8, 17, 28, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+:fullscreen .luxury-3d-dock .luxury-time-switch,
+:fullscreen .luxury-3d-dock .luxury-select-wrap {
+  background: rgba(15, 29, 46, 0.85) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  color: #f8fafc !important;
+}
+
+:fullscreen .luxury-3d-dock .luxury-style-select {
+  color: #f8fafc !important;
+}
+
+:fullscreen .luxury-3d-dock .luxury-style-select option {
+  background: #0e1f33 !important;
+  color: #f8fafc !important;
+}
+
+:fullscreen .luxury-3d-dock .luxury-pill-idle {
+  background: rgba(30, 50, 74, 0.78) !important;
+  color: #e2e8f0 !important;
+}
+
+:fullscreen .luxury-3d-dock .luxury-pill-idle:hover {
+  background: rgba(38, 66, 98, 0.96) !important;
+  color: #ffffff !important;
+}
+
+:fullscreen .luxury-3d-dock .border-t {
+  border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+/* =========================================================
+   MODERN MAP PINS, PULSING MARKER & GLASS POPUPS
+   ========================================================= */
+@keyframes nvPinPulse {
+  0% { transform: scale(0.9); opacity: 0.85; }
+  70% { transform: scale(2.15); opacity: 0; }
+  100% { transform: scale(2.15); opacity: 0; }
+}
+
+.nv-price-pin-wrap,
+.nv-home-pin-wrap,
+.nv-place-pin-wrap,
+.nv-user-pin-wrap {
+  background: transparent !important;
+  border: none !important;
+}
+
+.nv-price-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  border: 2px solid #ffffff;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.34);
+  transition: transform 180ms ease;
+}
+
+.nv-price-pin:hover {
+  transform: scale(1.12);
+}
+
+.nv-price-pin.is-sale {
+  background: linear-gradient(135deg, #0284c7, #0f2942);
+}
+
+.nv-price-pin.is-rent {
+  background: linear-gradient(135deg, #10b981, #065f46);
+}
+
+.nv-home-pin {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+}
+
+.nv-home-pulse {
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: rgba(14, 165, 233, 0.55);
+  animation: nvPinPulse 2s ease-out infinite;
+}
+
+.nv-home-dot {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #0ea5e9;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.55);
+}
+
+.nv-place-pin {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ea580c;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(234, 88, 12, 0.45);
+  transition: transform 180ms ease;
+}
+
+.nv-place-pin.active {
+  width: 20px;
+  height: 20px;
+  background: #f97316;
+  box-shadow: 0 0 0 6px rgba(249, 115, 22, 0.3), 0 4px 14px rgba(234, 88, 12, 0.55);
+}
+
+.nv-user-pin {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25);
+}
+
+.nv-popup {
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+  min-width: 140px;
+  line-height: 1.35;
+}
+
+.nv-popup-badge {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.nv-popup-badge.sale { background: #0284c7; }
+.nv-popup-badge.rent { background: #059669; }
+.nv-popup-price { font-size: 12px; font-weight: 800; color: #0284c7; margin-top: 2px; }
+.nv-popup-loc { font-size: 11px; color: #64748b; }
+
+html.dark .leaflet-popup-content-wrapper,
+html.dark .leaflet-popup-tip {
+  background: rgba(14, 28, 45, 0.94);
+  color: #f8fafc;
+  backdrop-filter: blur(12px);
+}
+
+html.dark .nv-popup-loc { color: #cbd5e1; }
+html.dark .nv-popup-price { color: #38bdf8; }
+
+html.dark .luxury-3d-dock .luxury-pill-idle {
+  background: rgba(24, 44, 68, 0.88) !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark .luxury-3d-dock .luxury-pill-idle:hover {
+  background: rgba(36, 66, 102, 0.96) !important;
+  color: #ffffff !important;
+}
+
+html.dark .luxury-3d-dock .luxury-pill-active {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.4) !important;
+}
+
+html.dark .luxury-3d-dock .luxury-pill-ember {
+  background: linear-gradient(180deg, #f97316 0%, #ea580c 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.4) !important;
+}
+
+/* Explore Near Me button high contrast */
+.m3-nearme-btn {
+  background: rgba(15, 41, 66, 0.86) !important;
+  border: 1px solid rgba(125, 211, 252, 0.45) !important;
+  color: #ffffff !important;
+}
+
+.m3-nearme-btn:hover {
+  background: rgba(15, 41, 66, 0.96) !important;
+}
+
+/* Street View mode-switch crisp active pills in Light & Dark */
+html.dark .m3-3d-dock .mode-switch button.active,
+html.dark .m3-3d-dock .m3-cat-pill.active {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+  color: #ffffff !important;
+}
+
+/* Filter drawer labels crisp in dark mode */
+html.dark .m3-filter-drawer .field-label,
+html.dark .m3-filter-drawer strong,
+html.dark .m3-filter-drawer label {
+  color: #e2e8f0 !important;
+}
+
+/* Dark scrollbar for Explore autocomplete dropdown */
+html.dark .m3-suggestions-dropdown {
+  scrollbar-color: rgba(56, 189, 248, 0.45) rgba(8, 17, 28, 0.8);
+}
+
+html.dark .m3-suggestions-dropdown::-webkit-scrollbar {
+  width: 8px;
+}
+
+html.dark .m3-suggestions-dropdown::-webkit-scrollbar-track {
+  background: rgba(8, 17, 28, 0.8);
+}
+
+html.dark .m3-suggestions-dropdown::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.4);
+  border-radius: 999px;
+}
+
+/* Weather-harmonized typography & accents across ALL pages */
+html[data-weather='sunset']:not(.dark) .home-route h1,
+html[data-weather='sunset']:not(.dark) .text-sky-mid {
+  color: #c2410c;
+}
+
+html[data-weather='night']:not(.dark) .home-route .hero-route-text,
+html[data-weather='night']:not(.dark) .home-route section h1 {
+  color: #ffffff;
+}
+
+html[data-weather='rain']:not(.dark) .home-route section h1 {
+  color: #f8fafc;
+}
+
+/* Auto-harmonize Light Mode glass UI when LIVE sky is Night or Rain! */
+html[data-weather='night']:not(.dark) header .glass-bar,
+html[data-weather='rain']:not(.dark) header .glass-bar,
+html[data-weather='night']:not(.dark) .home-route .glass-bar,
+html[data-weather='rain']:not(.dark) .home-route .glass-bar,
+html[data-weather='night']:not(.dark) .weather-pill-glass,
+html[data-weather='rain']:not(.dark) .weather-pill-glass {
+  background: linear-gradient(180deg, rgba(12, 26, 44, 0.72) 0%, rgba(8, 19, 34, 0.62) 100%) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+  color: #f8fafc !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 36px rgba(0, 0, 0, 0.36) !important;
+}
+
+html[data-weather='night']:not(.dark) header a,
+html[data-weather='rain']:not(.dark) header a,
+html[data-weather='night']:not(.dark) header .text-slate-900,
+html[data-weather='rain']:not(.dark) header .text-slate-900,
+html[data-weather='night']:not(.dark) header .text-slate-700,
+html[data-weather='rain']:not(.dark) header .text-slate-700,
+html[data-weather='night']:not(.dark) header .text-slate-600,
+html[data-weather='rain']:not(.dark) header .text-slate-600 {
+  color: #f8fafc !important;
+}
+
+html[data-weather='night']:not(.dark) .nav-capsule,
+html[data-weather='rain']:not(.dark) .nav-capsule {
+  background: rgba(8, 20, 36, 0.58) !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+}
+
+html[data-weather='night']:not(.dark) .nav-pill-idle,
+html[data-weather='rain']:not(.dark) .nav-pill-idle {
+  color: #cbd5e1 !important;
+}
+
+html[data-weather='night']:not(.dark) .nav-pill-idle:hover,
+html[data-weather='rain']:not(.dark) .nav-pill-idle:hover {
+  background: rgba(56, 189, 248, 0.16) !important;
+  color: #ffffff !important;
+}
+
+html[data-weather='night']:not(.dark) .nav-pill-active,
+html[data-weather='rain']:not(.dark) .nav-pill-active {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+  border-color: rgba(186, 230, 253, 0.65) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 6px 18px rgba(2, 132, 199, 0.45) !important;
+}
+
+html[data-weather='night']:not(.dark) header .glass-btn,
+html[data-weather='rain']:not(.dark) header .glass-btn,
+html[data-weather='night']:not(.dark) .home-route .glass-btn,
+html[data-weather='rain']:not(.dark) .home-route .glass-btn {
+  background: rgba(18, 36, 58, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
+  color: #f8fafc !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px rgba(0, 0, 0, 0.28) !important;
+}
+
+html[data-weather='night']:not(.dark) .home-route .glass-btn:hover,
+html[data-weather='rain']:not(.dark) .home-route .glass-btn:hover,
+html[data-weather='night']:not(.dark) header .glass-btn:hover,
+html[data-weather='rain']:not(.dark) header .glass-btn:hover {
+  background: rgba(28, 52, 82, 0.88) !important;
+  color: #ffffff !important;
+}
+
+html[data-weather='night']:not(.dark) .home-route input,
+html[data-weather='rain']:not(.dark) .home-route input {
+  background-color: rgba(9, 20, 34, 0.78) !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
+  color: #f8fafc !important;
+}
+
+html[data-weather='night']:not(.dark) .home-route input::placeholder,
+html[data-weather='rain']:not(.dark) .home-route input::placeholder {
+  color: #94a3b8 !important;
+}
+
+html[data-weather='night']:not(.dark) .weather-pill-glass .bg-sky-soft,
+html[data-weather='rain']:not(.dark) .weather-pill-glass .bg-sky-soft {
+  background-color: rgba(56, 189, 248, 0.22) !important;
+  color: #7dd3fc !important;
+}
+
+html[data-weather='night']:not(.dark) .weather-pill-popover,
+html[data-weather='rain']:not(.dark) .weather-pill-popover {
+  background: rgba(10, 22, 38, 0.88) !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+  color: #f8fafc !important;
+}
+
+html[data-weather='night']:not(.dark) .weather-pill-popover button:not(.bg-sky-deep),
+html[data-weather='rain']:not(.dark) .weather-pill-popover button:not(.bg-sky-deep) {
+  background: rgba(24, 44, 68, 0.78) !important;
+  color: #e2e8f0 !important;
+}
+
+/* =========================================================
+   UNIVERSAL ALL-PAGE CONTRAST GUARD (LIGHT & DARK × ALL 5 WEATHERS)
+   Guarantees ZERO unreadable text on ANY page in ANY weather!
+   ========================================================= */
+
+/* 1. LIGHT MODE over dark live sky (Night / Rain):
+      Keep ALL content cards crisp bright frosted porcelain white with dark ink! */
+html[data-weather='night']:not(.dark) .m3-card,
+html[data-weather='rain']:not(.dark) .m3-card,
+html[data-weather='night']:not(.dark) .step-card,
+html[data-weather='rain']:not(.dark) .step-card,
+html[data-weather='night']:not(.dark) .studio-sidebar,
+html[data-weather='rain']:not(.dark) .studio-sidebar,
+html[data-weather='night']:not(.dark) .enquiry-item-card,
+html[data-weather='rain']:not(.dark) .enquiry-item-card,
+html[data-weather='night']:not(.dark) .design-card,
+html[data-weather='rain']:not(.dark) .design-card,
+html[data-weather='night']:not(.dark) .glass-card,
+html[data-weather='rain']:not(.dark) .glass-card,
+html[data-weather='night']:not(.dark) .auth-glass-card,
+html[data-weather='rain']:not(.dark) .auth-glass-card,
+html[data-weather='night']:not(.dark) .m3-details-jumpbar,
+html[data-weather='rain']:not(.dark) .m3-details-jumpbar,
+html[data-weather='night']:not(.dark) .m3-section-bar,
+html[data-weather='rain']:not(.dark) .m3-section-bar,
+html[data-weather='night']:not(.dark) .studio-stepper,
+html[data-weather='rain']:not(.dark) .studio-stepper,
+html[data-weather='night']:not(.dark) .segmented-tabs,
+html[data-weather='rain']:not(.dark) .segmented-tabs,
+html[data-weather='night']:not(.dark) .luxury-3d-dock,
+html[data-weather='rain']:not(.dark) .luxury-3d-dock,
+html[data-weather='night']:not(.dark) main .grid > article,
+html[data-weather='rain']:not(.dark) main .grid > article,
+html[data-weather='night']:not(.dark) footer,
+html[data-weather='rain']:not(.dark) footer {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.98) !important;
+  color: #0f172a !important;
+  box-shadow: 0 20px 50px rgba(4, 12, 24, 0.28) !important;
+}
+
+/* Light Mode over dark live sky: crisp light text ONLY for bare page-hero titles on inner pages */
+html[data-weather='night']:not(.dark) main .page-hero .display-title,
+html[data-weather='rain']:not(.dark) main .page-hero .display-title,
+html[data-weather='night']:not(.dark) main .page-hero .display-subtitle,
+html[data-weather='rain']:not(.dark) main .page-hero .display-subtitle {
+  color: #f8fafc !important;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* Light Mode HomePage below-the-hero ("Recently Added Properties"): ALWAYS crisp dark ink on clean light surface! */
+html:not(.dark) .home-route section:nth-of-type(2) {
+  background: #f4f8fc !important;
+}
+
+html:not(.dark) .home-route section:nth-of-type(2) h2,
+html:not(.dark) .home-route section:nth-of-type(2) h3 {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
+html:not(.dark) .home-route section:nth-of-type(2) p {
+  color: #475569 !important;
+  text-shadow: none !important;
+}
+
+/* WeatherControlPill popover header ("3D WEATHER & SKY") crisp on dark glass */
+html.dark .weather-pill-popover .text-slate-500,
+html[data-weather='night']:not(.dark) .weather-pill-popover .text-slate-500,
+html[data-weather='rain']:not(.dark) .weather-pill-popover .text-slate-500 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .weather-pill-popover button,
+html[data-weather='night']:not(.dark) .weather-pill-popover button,
+html[data-weather='rain']:not(.dark) .weather-pill-popover button {
+  color: #f8fafc;
+}
+
+/* Keep Light Mode bare cards readable on Morning / Sunny / Sunset too */
+html:not(.dark) .m3-card,
+html:not(.dark) .step-card,
+html:not(.dark) .studio-sidebar,
+html:not(.dark) .enquiry-item-card,
+html:not(.dark) .design-card,
+html:not(.dark) .glass-card,
+html:not(.dark) .auth-glass-card {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: #0f172a;
+}
+
+/* Light Mode footer always clean & legible */
+html:not(.dark) footer {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: #334155 !important;
+  border-color: rgba(203, 213, 225, 0.7) !important;
+}
+
+/* Ensure inner-page cards keep dark ink in Light Mode even when live sky is night/rain */
+html[data-weather='night']:not(.dark) .m3-card h1,
+html[data-weather='night']:not(.dark) .m3-card h2,
+html[data-weather='night']:not(.dark) .m3-card h3,
+html[data-weather='night']:not(.dark) .m3-card h4,
+html[data-weather='night']:not(.dark) .m3-card p,
+html[data-weather='night']:not(.dark) .step-card h2,
+html[data-weather='night']:not(.dark) .step-card p,
+html[data-weather='night']:not(.dark) .auth-glass-card h1,
+html[data-weather='night']:not(.dark) .auth-glass-card p,
+html[data-weather='night']:not(.dark) .auth-glass-card label > span,
+html[data-weather='rain']:not(.dark) .m3-card h1,
+html[data-weather='rain']:not(.dark) .m3-card h2,
+html[data-weather='rain']:not(.dark) .m3-card h3,
+html[data-weather='rain']:not(.dark) .m3-card h4,
+html[data-weather='rain']:not(.dark) .m3-card p,
+html[data-weather='rain']:not(.dark) .step-card h2,
+html[data-weather='rain']:not(.dark) .step-card p,
+html[data-weather='rain']:not(.dark) .auth-glass-card h1,
+html[data-weather='rain']:not(.dark) .auth-glass-card p,
+html[data-weather='rain']:not(.dark) .auth-glass-card label > span {
+  color: #0f172a;
+}
+
+/* Keep WeatherControlPill legible in Dark Mode across ALL 5 weather conditions */
+html.dark .weather-pill-glass,
+html.dark .weather-pill-popover {
+  background: rgba(10, 22, 38, 0.88) !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+  color: #f8fafc !important;
+}
+
+html.dark .weather-pill-popover button:not(.bg-sky-deep) {
+  background: rgba(24, 44, 68, 0.84) !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark .weather-pill-glass .bg-sky-soft {
+  background-color: rgba(56, 189, 248, 0.22) !important;
+  color: #7dd3fc !important;
+}
+
+/* Keep new NearbyPlacesPanel summary bar crisp in Dark Mode */
+html.dark .bg-sky-50\/60 {
+  background-color: rgba(16, 36, 58, 0.84) !important;
+  border-color: rgba(56, 189, 248, 0.26) !important;
+}
+
+/* Keep Light Mode Explore hero white text untouched (over dark villa image!) */
+html:not(.dark) .m3-hero-overlay h1,
+html:not(.dark) .m3-hero-overlay p,
+html:not(.dark) .hero-banner-overlay h1,
+html:not(.dark) .hero-banner-overlay p {
+  color: #ffffff !important;
+}
+
+/* Ensure Sunset light-mode readability on HomePage hero */
+html[data-weather='sunset']:not(.dark) .home-route section:first-of-type h1 {
+  color: #2c1527 !important;
+}
+
+html[data-weather='sunset']:not(.dark) .home-route section:first-of-type p {
+  color: #4a2634 !important;
+}
+
+/* Ensure bare titles on Dark Mode inner pages stay crisp white in ALL 5 weathers */
+html.dark main .page-hero .display-title,
+html.dark .home-route section h2,
+html.dark .home-route section p {
+  color: #f8fafc;
+}
+
+/* Fix Light Mode .glass-btn text color inside dark/translucent sky banners */
+html[data-weather='night']:not(.dark) .m3-section-tab:not(.active),
+html[data-weather='rain']:not(.dark) .m3-section-tab:not(.active) {
+  background: rgba(241, 245, 249, 0.92);
+  color: #1e293b;
+}
+
+/* Fix Dark Mode button readability on active pills across Explore / Nearby / Map */
+html.dark .m3-cat-pill.active,
+html.dark .m3-section-tab.active {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+  color: #ffffff !important;
+}
+
+html[data-weather='morning']:not(.dark) .text-sky-mid {
+  color: #0369a1;
+}
+
+/* Home-page-style staggered float-in animation across ALL inner pages */
+main.animate-page-in .glass-card,
+main.animate-page-in .m3-card,
+main.animate-page-in .step-card,
+main.animate-page-in .enquiry-item-card,
+main.animate-page-in .m3-hero,
+main.animate-page-in .hero-banner-card {
+  animation: cardFloatIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+main.animate-page-in .grid > article {
+  animation: cardFloatIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+main.animate-page-in .grid > article:nth-child(2) { animation-delay: 65ms; }
+main.animate-page-in .grid > article:nth-child(3) { animation-delay: 130ms; }
+main.animate-page-in .grid > article:nth-child(4) { animation-delay: 195ms; }
+main.animate-page-in .grid > article:nth-child(5) { animation-delay: 260ms; }
+main.animate-page-in .grid > article:nth-child(6) { animation-delay: 325ms; }
+
+main.animate-page-in .glass-card {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
+}
+
+main.animate-page-in .glass-card:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 22px 50px rgba(15, 41, 66, 0.11);
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 .animate-float-slow {
   animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-page-in {
+  animation: pageEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+  will-change: transform;
+}
+
+.ambient-orb-sky {
+  top: -14%;
+  left: -8%;
+  width: 52vw;
+  height: 52vw;
+  max-width: 760px;
+  max-height: 760px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(186, 230, 253, 0.16) 60%, transparent 75%);
+  animation: orbDrift1 18s ease-in-out infinite;
+}
+
+.ambient-orb-cyan {
+  top: 8%;
+  right: -10%;
+  width: 46vw;
+  height: 46vw;
+  max-width: 680px;
+  max-height: 680px;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.28) 0%, rgba(165, 243, 252, 0.18) 58%, transparent 75%);
+  animation: orbDrift2 22s ease-in-out infinite;
+}
+
+.ambient-orb-warm {
+  bottom: -16%;
+  left: 18%;
+  width: 48vw;
+  height: 42vw;
+  max-width: 720px;
+  max-height: 600px;
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.24) 0%, rgba(254, 215, 170, 0.16) 55%, transparent 75%);
+  animation: orbDrift3 24s ease-in-out infinite;
+}
+
+.ambient-orb-deep {
+  bottom: 10%;
+  right: 12%;
+  width: 34vw;
+  height: 34vw;
+  max-width: 500px;
+  max-height: 500px;
+  background: radial-gradient(circle, rgba(29, 91, 140, 0.18) 0%, transparent 72%);
+  animation: orbDrift1 26s ease-in-out infinite reverse;
+}
+
+.ambient-cloud {
+  position: absolute;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.68) 45%, rgba(255, 255, 255, 0.4) 70%, transparent 100%);
+  filter: blur(22px);
+  will-change: transform;
+}
+
+.ambient-cloud-1 {
+  top: 12%;
+  left: 5%;
+  width: 44vw;
+  height: 92px;
+  opacity: 0.72;
+  animation: cloudGlide 34s ease-in-out infinite;
+}
+
+.ambient-cloud-2 {
+  top: 44%;
+  right: -4%;
+  width: 38vw;
+  height: 76px;
+  opacity: 0.56;
+  animation: cloudGlide 42s ease-in-out infinite reverse;
+}
+
+.ambient-cloud-3 {
+  bottom: 16%;
+  left: 20%;
+  width: 48vw;
+  height: 84px;
+  opacity: 0.48;
+  animation: cloudGlide 38s ease-in-out infinite;
+}
+
+.ambient-prism {
+  position: absolute;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.08) 100%);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 18px 40px rgba(15, 41, 66, 0.06);
+  will-change: transform;
+}
+
+.ambient-prism-1 {
+  top: 22%;
+  right: 7%;
+  width: 150px;
+  height: 150px;
+  animation: prismFloat 14s ease-in-out infinite;
+}
+
+.ambient-prism-2 {
+  bottom: 18%;
+  left: 5%;
+  width: 118px;
+  height: 118px;
+  animation: prismFloat 18s ease-in-out infinite reverse;
+}
+
+/* =========================================================
+   GLOBAL PURE-CSS SMOOTH MOTION SYSTEM (ALL PAGES)
+   ========================================================= */
+@keyframes navSlideDown {
+  from { opacity: 0; transform: translate3d(0, -14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes modalPopIn {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.95); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes gentlePulseGlow {
+  0%, 100% { box-shadow: 0 10px 26px rgba(2, 132, 199, 0.28); }
+  50% { box-shadow: 0 14px 36px rgba(56, 189, 248, 0.5); }
+}
+
+@keyframes badgeFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes btnShimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+/* Crisp floating header entrance */
+header {
+  animation: navSlideDown 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth modal entrance */
+[role='dialog'] > div {
+  animation: modalPopIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Gentle breathing glow on primary accent pills */
+.glass-btn-accent {
+  animation: gentlePulseGlow 4.2s ease-in-out infinite;
+}
+
+.glass-btn-accent:hover {
+  animation: none;
+}
+
+/* Subtle live floating motion on auth & hero kicker badges */
+.hero-kicker,
+.auth-glass-card > div:first-child > span {
+  animation: badgeFloat 4.5s ease-in-out infinite;
+}
+
+/* Auth card smooth scale-pop entrance */
+.auth-glass-card {
+  animation: modalPopIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Tactile spring hover on ALL cards across Members 1, 2, 3 & 4 */
+.enquiry-item-card,
+.design-card,
+.room-card,
+.style-card,
+.m3-nearby-item {
+  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 260ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+.enquiry-item-card:hover,
+.design-card:hover,
+.room-card:hover,
+.style-card:hover {
+  transform: translateY(-5px) scale(1.012);
+}
+
+.m3-nearby-item:hover {
+  transform: translateX(4px);
+}
+
+/* Staggered wave entrances on district, room, style, saved & admin cards */
+main .grid > button,
+main .grid > div {
+  animation: cardFloatIn 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+main .grid > :nth-child(2) { animation-delay: 55ms; }
+main .grid > :nth-child(3) { animation-delay: 110ms; }
+main .grid > :nth-child(4) { animation-delay: 165ms; }
+main .grid > :nth-child(5) { animation-delay: 220ms; }
+main .grid > :nth-child(6) { animation-delay: 275ms; }
+main .grid > :nth-child(7) { animation-delay: 330ms; }
+main .grid > :nth-child(8) { animation-delay: 385ms; }
+
+/* Smooth micro-bounce on buttons & nav pills */
+nav a,
+nav button,
+.m3-cat-pill,
+.m3-section-tab,
+.studio-step-pill,
+.btn {
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 200ms ease,
+    box-shadow 200ms ease,
+    color 180ms ease;
+}
+
+nav a:active,
+nav button:active,
+.m3-cat-pill:active,
+.m3-section-tab:active,
+.studio-step-pill:active,
+.btn:active {
+  transform: scale(0.95);
+}
+
+/* Smooth focus transitions on ALL inputs */
+input,
+select,
+textarea {
+  transition: border-color 200ms ease, box-shadow 240ms ease, background-color 200ms ease, transform 200ms ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  transform: translateY(-1px);
+}
+
+/* Subtle animated shimmer on hover for primary gradient buttons */
+button[type='submit']:not(:disabled):hover {
+  background-size: 200% 100%;
+  animation: btnShimmer 1.6s linear infinite;
+}
+
+/* =========================================================
+   VIBRANT ARCHITECTURAL PALETTE & PREMIUM MOTION POLISH
+   Cohesive Sky -> Ocean -> Coral -> Emerald accents everywhere
+   ========================================================= */
+@keyframes navGlowShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes sheenGlide {
+  0% { transform: translateX(-140%) skewX(-20deg); }
+  100% { transform: translateX(260%) skewX(-20deg); }
+}
+
+@keyframes subtleBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* Iridescent glowing hairline beneath floating navbar */
+header .glass-bar {
+  position: relative;
+}
+
+header .glass-bar::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #38bdf8, #6366f1, #f97316, transparent);
+  background-size: 200% 100%;
+  opacity: 0.72;
+  animation: navGlowShift 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Vibrant luminous gradient on active nav pills & key section tabs */
+.m3-cat-pill.active,
+.m3-section-tab.active,
+.luxury-pill-active {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 58%, #4f46e5 100%) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 8px 22px rgba(2, 132, 199, 0.34) !important;
+}
+
+/* Vivid Coral-Orange gradient on accent/ember active toggles (Cutaway Roof, Tour, Gate Closed) */
+.luxury-pill-ember {
+  background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%) !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 8px 20px rgba(234, 88, 12, 0.38) !important;
+}
+
+/* Radiant Accent CTA buttons with sweeping glass sheen on hover */
+.glass-btn-accent {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 52%, #2563eb 100%) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.52),
+    0 12px 30px rgba(2, 132, 199, 0.36) !important;
+}
+
+.glass-btn-accent::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.glass-btn-accent:hover::after {
+  animation: sheenGlide 0.85s ease-out;
+}
+
+/* Rich tactile lift + sky/indigo aura shadow on ALL showcase cards */
+main .grid > article,
+.m3-prop-card,
+.design-card,
+.enquiry-item-card,
+.room-card,
+.style-card {
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 300ms ease,
+    border-color 240ms ease !important;
+}
+
+main .grid > article:hover,
+.m3-prop-card:hover,
+.design-card:hover,
+.enquiry-item-card:hover {
+  transform: translateY(-7px) scale(1.012) !important;
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  box-shadow: 0 26px 56px rgba(2, 132, 199, 0.18), 0 8px 20px rgba(15, 23, 42, 0.08) !important;
+}
+
+html.dark main .grid > article:hover,
+html.dark .m3-prop-card:hover,
+html.dark .design-card:hover,
+html.dark .enquiry-item-card:hover {
+  box-shadow: 0 26px 60px rgba(14, 165, 233, 0.24), 0 10px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Crisp glowing focus ring on inputs & selects */
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #0ea5e9 !important;
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.18) !important;
+}
+
+/* Gentle floating life on weather pill & hero kicker badges */
+.weather-pill-glass {
+  animation: subtleBob 5.5s ease-in-out infinite;
+}
+
+.weather-pill-glass:hover {
+  animation: none;
+}
+
+/* Vivid emerald / coral badges for Rent / Sale clarity */
+.m3-badge {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(14, 165, 233, 0.12));
+  border-color: rgba(16, 185, 129, 0.38);
+  color: #047857;
+}
+
+html.dark .m3-badge {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(56, 189, 248, 0.2));
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+/* Sleek sky-blue scrollbar across the whole app */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(14, 165, 233, 0.52), rgba(79, 70, 229, 0.45));
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #0ea5e9, #4f46e5);
+}
+
+/* Fix Light Mode contrast items caught by live audit */
+.home-route section.bg-sky-deep p,
+.home-route section.bg-sky-deep h2,
+.home-route section.bg-sky-deep h3 {
+  color: #f0f9ff !important;
+}
+
+.home-route section.bg-sky-deep p {
+  color: rgba(224, 242, 254, 0.9) !important;
+}
+
+html.dark .m3-breadcrumb-pill {
+  background: rgba(14, 28, 45, 0.9) !important;
+  border-color: rgba(56, 189, 248, 0.25) !important;
+  color: #cbd5e1 !important;
+}
+
+html.dark .m3-breadcrumb-pill strong {
+  color: #f8fafc !important;
+}
+
+html:not(.dark) .m3-details-jumpbar .m3-section-tab:not(.active) {
+  background: #f1f5f9 !important;
+  color: #0f2942 !important;
+}
+
+html:not(.dark) .auth-glass-card input {
+  border-color: #cbd5e1 !important;
+  background-color: #f8fafc !important;
+}
+
+html:not(.dark) .auth-glass-card svg {
+  color: #475569;
+}
+
+html:not(.dark) .m3-card .step-desc {
+  color: #334155 !important;
+}
+
+html:not(.dark) footer,
+html:not(.dark) footer span,
+html:not(.dark) footer p {
+  color: #334155 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .animate-float-slow {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
 }

@@ -8,11 +8,34 @@ import { findMockPropertyById } from '../services/mockData.js';
 
 export async function createEnquiry(req, res, next) {
   try {
+    // Only Customers (seekers) can send enquiries to property owners
+    if (req.user.role === 'owner' || req.user.role === 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Owners and Admins cannot send property enquiries. Only Customer accounts can submit enquiries and visit requests.',
+      });
+    }
+
     const propertyId = String(req.params.id || '').trim();
     if (!propertyId) {
       return res.status(400).json({
         success: false,
         message: 'Property ID is required.',
+      });
+    }
+
+    // Prevent duplicate active enquiries from the same user for the same property
+    const duplicate = await Enquiry.findOne({
+      propertyId,
+      senderId: req.user.id,
+      status: { $nin: ['Rejected', 'Cancelled', 'Completed'] },
+    });
+    if (duplicate) {
+      return res.status(409).json({
+        success: false,
+        message: `You have already sent an enquiry for this property (Status: ${duplicate.status}). Check "My Sent Enquiries" to track replies.`,
+        existingEnquiryId: duplicate._id,
+        status: duplicate.status,
       });
     }
 
@@ -122,7 +145,25 @@ export async function getSentEnquiries(req, res, next) {
 
 export async function getReceivedEnquiries(req, res, next) {
   try {
-    const enquiries = await Enquiry.find({ recipientId: req.user.id }).sort({
+    if (req.user.role !== 'owner' && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only Property Owners and Admins can view received enquiries.',
+      });
+    }
+
+    let query = { recipientId: req.user.id };
+    if (req.user.role === 'admin') {
+      // Admin monitors all customer enquiries across the platform
+      query = {};
+    } else if (req.user.role === 'owner') {
+      // Owners see enquiries for their own properties AND demo showcase properties
+      query = {
+        recipientId: { $in: [String(req.user.id), 'owner-demo-1', 'owner-demo-2'] },
+      };
+    }
+
+    const enquiries = await Enquiry.find(query).sort({
       createdAt: -1,
     });
 
@@ -146,6 +187,19 @@ export async function getReceivedEnquiries(req, res, next) {
   }
 }
 
+function canActAsRecipient(user, enquiry) {
+  if (!user || !enquiry) return false;
+  if (user.role === 'admin') return true;
+  if (String(enquiry.recipientId) === String(user.id)) return true;
+  if (
+    user.role === 'owner' &&
+    ['owner-demo-1', 'owner-demo-2'].includes(String(enquiry.recipientId))
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export async function getEnquiryById(req, res, next) {
   try {
     const enquiry = await Enquiry.findById(req.params.id);
@@ -158,8 +212,8 @@ export async function getEnquiryById(req, res, next) {
     }
 
     if (
-      enquiry.senderId !== req.user.id &&
-      enquiry.recipientId !== req.user.id
+      String(enquiry.senderId) !== String(req.user.id) &&
+      !canActAsRecipient(req.user, enquiry)
     ) {
       return res.status(403).json({
         success: false,
@@ -195,8 +249,8 @@ export async function updateEnquiryStatus(req, res, next) {
       });
     }
 
-    const isRecipient = enquiry.recipientId === req.user.id;
-    const isSender = enquiry.senderId === req.user.id;
+    const isRecipient = canActAsRecipient(req.user, enquiry);
+    const isSender = String(enquiry.senderId) === String(req.user.id);
 
     if (!isRecipient && !isSender) {
       return res.status(403).json({

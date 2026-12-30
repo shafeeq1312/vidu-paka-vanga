@@ -29,18 +29,18 @@ export default function ReportModal({ propertyId, propertyTitle, onClose, onRepo
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-espresso/60 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md space-y-5 bg-paper-soft p-7 shadow-2xl">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+      <div className="w-full max-w-md space-y-5 rounded-3xl border border-white/90 bg-white/95 p-7 shadow-2xl">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 className="text-2xl font-semibold text-espresso">Report listing</h3>
-            <p className="mt-1 text-[14px] text-tobacco">{propertyTitle}</p>
+            <h3 className="text-2xl font-extrabold text-slate-900">Report listing</h3>
+            <p className="mt-1 text-[14px] text-slate-500">{propertyTitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="grid h-9 w-9 place-items-center bg-paper-deep text-espresso cursor-pointer"
+            className="grid h-9 w-9 cursor-pointer place-items-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200"
           >
             <X size={17} />
           </button>
@@ -50,11 +50,11 @@ export default function ReportModal({ propertyId, propertyTitle, onClose, onRepo
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <label className="block space-y-1.5">
-            <span className="text-[15px] font-medium text-espresso">Reason</span>
+            <span className="text-[13px] font-bold text-slate-700">Reason</span>
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full bg-paper px-4 py-3 text-[15px] text-espresso outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[14px] text-slate-900 outline-none focus:border-sky-mid focus:bg-white focus:ring-4 focus:ring-sky-mid/10"
             >
               {REPORT_REASONS.map((r) => (
                 <option key={r.value} value={r.value}>{r.label}</option>
@@ -63,21 +63,21 @@ export default function ReportModal({ propertyId, propertyTitle, onClose, onRepo
           </label>
 
           <label className="block space-y-1.5">
-            <span className="text-[15px] font-medium text-espresso">Details (optional)</span>
+            <span className="text-[13px] font-bold text-slate-700">Details (optional)</span>
             <textarea
               rows={4}
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               placeholder="Explain what should be reviewed..."
-              className="w-full bg-paper px-4 py-3 text-[15px] text-espresso outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[14px] text-slate-900 outline-none focus:border-sky-mid focus:bg-white focus:ring-4 focus:ring-sky-mid/10"
             />
           </label>
 
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={onClose} className="bg-paper-deep px-4 py-2.5 text-[14px] font-medium text-espresso cursor-pointer">
+            <button type="button" onClick={onClose} className="cursor-pointer rounded-full border border-slate-200 bg-white px-5 py-2.5 text-[14px] font-semibold text-slate-700 hover:bg-slate-50">
               Cancel
             </button>
-            <button type="submit" disabled={submitting} className="bg-rust px-4 py-2.5 text-[14px] font-medium text-paper disabled:opacity-60 cursor-pointer">
+            <button type="submit" disabled={submitting} className="cursor-pointer rounded-full bg-red-600 px-5 py-2.5 text-[14px] font-bold text-white hover:bg-red-700 disabled:opacity-60">
               {submitting ? 'Sending...' : 'Submit report'}
             </button>
           </div>

@@ -21,3 +21,10 @@ backend/uploads/*
 *.log
 .DS_Store
 Thumbs.db
+
+# Temporary files
+.git-broken-backup
+**/.vite/
+**/node_modules/
+.env
+**/.env

@@ -1,4 +1,5 @@
 import express from 'express';
+import { createRequire } from 'module';
 import {
   analyzeLocationMarketCost,
   deletePropertyMedia,
@@ -23,6 +24,9 @@ import {
   uploadPanoramaImage,
 } from '../middleware/mediaUploadMiddleware.js';
 
+const require = createRequire(import.meta.url);
+const { protect, requireRole } = require('../Middleware/auth.js');
+
 const router = express.Router();
 
 // District & Discovery APIs
@@ -46,14 +50,23 @@ router.get('/properties/:id/nearby', getPropertyNearbyPlaces);
 router.get('/properties/:id/media', getPropertyMedia);
 router.post(
   '/properties/:id/media/360',
+  protect,
+  requireRole('owner', 'admin'),
   uploadPanoramaImage.single('panorama'),
   uploadPanoramaMedia
 );
 router.post(
   '/properties/:id/media/3d',
+  protect,
+  requireRole('owner', 'admin'),
   upload3dModel.single('model'),
   upload3dModelMedia
 );
-router.delete('/properties/:id/media/:mediaId', deletePropertyMedia);
+router.delete(
+  '/properties/:id/media/:mediaId',
+  protect,
+  requireRole('owner', 'admin'),
+  deletePropertyMedia
+);
 
 export default router;
