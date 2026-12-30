@@ -1,6 +1,6 @@
-const bcrypt = require('bcryptjs');
-const User = require('../Models/User');
-const { signToken } = require('../Middleware/auth');
+import bcrypt from 'bcryptjs';
+import User from '../Models/User.js';
+import { signToken } from '../Middleware/auth.js';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -100,4 +100,4 @@ const logout = (req, res) => {
   return res.json({ message: 'Logged out successfully.' });
 };
 
-module.exports = { register, login, logout };
+export { register, login, logout };

@@ -1,5 +1,5 @@
-const jwt = require('jsonwebtoken');
-const User = require('../Models/User');
+import jwt from 'jsonwebtoken';
+import User from '../Models/User.js';
 
 const getJwtSecret = () => process.env.JWT_SECRET || 'dev_secret_change_in_production';
 
@@ -70,7 +70,7 @@ const requireRole = (...roles) => (req, res, next) => {
   next();
 };
 
-module.exports = {
+export {
   getJwtSecret,
   signToken,
   protect,

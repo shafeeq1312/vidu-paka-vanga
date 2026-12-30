@@ -1,10 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'module';
 import PropertyMedia from '../models/PropertyMedia.js';
-
-const require = createRequire(import.meta.url);
-const M2Property = require('../Models/Property.js');
+import M2Property from '../Models/Property.js';
 import { env } from '../config/env.js';
 import {
   NEARBY_CATEGORIES,

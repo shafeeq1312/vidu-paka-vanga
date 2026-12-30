@@ -1,8 +1,8 @@
-﻿const User = require('../Models/User');
-const Property = require('../Models/Property');
-const Favourite = require('../Models/Favourite');
-const Notification = require('../Models/M1Notification');
-const { toPublicUploadUrl } = require('../Middleware/upload');
+﻿import User from '../Models/User.js';
+import Property from '../Models/Property.js';
+import Favourite from '../Models/Favourite.js';
+import Notification from '../Models/M1Notification.js';
+import { toPublicUploadUrl } from '../Middleware/upload.js';
 
 // GET /api/users/me
 const getMe = async (req, res, next) => {
@@ -89,4 +89,4 @@ const getMyFavourites = async (req, res, next) => {
   }
 };
 
-module.exports = { getMe, updateMe, getMyListings, getMyFavourites };
+export { getMe, updateMe, getMyListings, getMyFavourites };

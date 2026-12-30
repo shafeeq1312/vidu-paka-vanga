@@ -1,4 +1,4 @@
-﻿const multer = require('multer');
+﻿import multer from 'multer';
 
 const notFound = (req, res) => {
   res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
@@ -40,4 +40,4 @@ const errorHandler = (err, req, res, next) => {
   res.status(statusCode).json({ message });
 };
 
-module.exports = { notFound, errorHandler };
+export { notFound, errorHandler };

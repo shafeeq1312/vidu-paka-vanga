@@ -1,8 +1,8 @@
-﻿const User = require('../Models/User');
-const Property = require('../Models/Property');
-const Report = require('../Models/Report');
-const Favourite = require('../Models/Favourite');
-const Notification = require('../Models/M1Notification');
+﻿import User from '../Models/User.js';
+import Property from '../Models/Property.js';
+import Report from '../Models/Report.js';
+import Favourite from '../Models/Favourite.js';
+import Notification from '../Models/M1Notification.js';
 
 // GET /api/admin/stats
 const getStats = async (req, res, next) => {
@@ -250,7 +250,7 @@ const updateReport = async (req, res, next) => {
   }
 };
 
-module.exports = {
+export {
   getStats,
   getUsers,
   updateUserStatus,

@@ -1,4 +1,4 @@
-﻿const Notification = require('../Models/M1Notification');
+﻿import Notification from '../Models/M1Notification.js';
 
 // GET /api/notifications
 const getMyNotifications = async (req, res, next) => {
@@ -41,4 +41,4 @@ const markAllAsRead = async (req, res, next) => {
   }
 };
 
-module.exports = { getMyNotifications, markAsRead, markAllAsRead };
+export { getMyNotifications, markAsRead, markAllAsRead };

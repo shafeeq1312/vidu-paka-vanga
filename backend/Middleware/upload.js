@@ -1,8 +1,10 @@
-const path = require('path');
-const fs = require('fs');
-const multer = require('multer');
+import path from 'path';
+import fs from 'fs';
+import multer from 'multer';
+import { dirname } from 'path';
+import { fileURLToPath } from 'url';
 
-const uploadDir = path.join(__dirname, '..', process.env.UPLOAD_DIR || 'uploads');
+const uploadDir = path.join(dirname(fileURLToPath(import.meta.url)), '..', process.env.UPLOAD_DIR || 'uploads');
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
@@ -38,7 +40,7 @@ const upload = multer({
 
 const toPublicUploadUrl = (filename) => `/uploads/${filename}`;
 
-module.exports = {
+export {
   upload,
   uploadDir,
   toPublicUploadUrl,

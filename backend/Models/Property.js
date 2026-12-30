@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
-const crypto = require('crypto');
+import mongoose from 'mongoose';
+import crypto from 'crypto';
 
 const panoramaRecordSchema = new mongoose.Schema(
   {
@@ -285,4 +285,4 @@ propertySchema.pre('save', function syncGeoLocation() {
   }
 });
 
-module.exports = mongoose.model('Property', propertySchema);
+export default mongoose.model('Property', propertySchema);

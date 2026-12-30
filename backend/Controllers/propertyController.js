@@ -1,8 +1,8 @@
-﻿const Property = require('../Models/Property');
-const Favourite = require('../Models/Favourite');
-const Report = require('../Models/Report');
-const Notification = require('../Models/M1Notification');
-const { toPublicUploadUrl } = require('../Middleware/upload');
+﻿import Property from '../Models/Property.js';
+import Favourite from '../Models/Favourite.js';
+import Report from '../Models/Report.js';
+import Notification from '../Models/M1Notification.js';
+import { toPublicUploadUrl } from '../Middleware/upload.js';
 
 const parseJson = (value, fallback) => {
   if (value === undefined || value === null || value === '') return fallback;
@@ -587,7 +587,7 @@ const reportProperty = async (req, res, next) => {
   }
 };
 
-module.exports = {
+export {
   createProperty,
   getProperties,
   getPropertyById,

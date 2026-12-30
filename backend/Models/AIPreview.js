@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
-const crypto = require('crypto');
+import mongoose from 'mongoose';
+import crypto from 'crypto';
 
 const aiPreviewSchema = new mongoose.Schema(
   {
@@ -83,4 +83,4 @@ const aiPreviewSchema = new mongoose.Schema(
 aiPreviewSchema.index({ propertyId: 1, createdAt: -1 });
 aiPreviewSchema.index({ createdBy: 1, createdAt: -1 });
 
-module.exports = mongoose.model('AIPreview', aiPreviewSchema);
+export default mongoose.model('AIPreview', aiPreviewSchema);

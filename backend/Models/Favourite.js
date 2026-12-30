@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const favouriteSchema = new mongoose.Schema(
   {
@@ -18,4 +18,4 @@ const favouriteSchema = new mongoose.Schema(
 
 favouriteSchema.index({ userId: 1, propertyId: 1 }, { unique: true });
 
-module.exports = mongoose.model('Favourite', favouriteSchema);
+export default mongoose.model('Favourite', favouriteSchema);
