@@ -40,6 +40,7 @@ export default function Member3Module({
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const userTypingRef = useRef(false);
   const [searching, setSearching] = useState(false);
   const [heroSlide, setHeroSlide] = useState(0);
 
@@ -101,6 +102,7 @@ export default function Member3Module({
   useEffect(() => {
     function handleOutside(e) {
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        userTypingRef.current = false;
         setShowSuggestions(false);
       }
     }
@@ -110,15 +112,20 @@ export default function Member3Module({
 
   useEffect(() => {
     const q = searchQuery.trim();
-    if (q.length < 2) {
-      setSuggestions([]);
+    if (!userTypingRef.current || q.length < 2) {
+      if (q.length < 2) {
+        setSuggestions([]);
+        setShowSuggestions(false);
+      }
       return;
     }
     const timer = window.setTimeout(async () => {
       try {
         const res = await member3Api.searchLocations(q, listingType);
-        setSuggestions(res.places || []);
-        setShowSuggestions(true);
+        if (userTypingRef.current) {
+          setSuggestions(res.places || []);
+          setShowSuggestions((res.places || []).length > 0);
+        }
       } catch {
         // ignore autocomplete errors
       }
@@ -373,6 +380,7 @@ export default function Member3Module({
     }
     setSearching(true);
     setStatusMsg('');
+    userTypingRef.current = false;
     setShowSuggestions(false);
     try {
       const res = await member3Api.searchLocations(q, activeType);
@@ -407,6 +415,7 @@ export default function Member3Module({
   };
 
   const handleSelectSuggestion = async (item) => {
+    userTypingRef.current = false;
     setSearchQuery(item.name);
     setShowSuggestions(false);
     if (item.district) {
@@ -549,8 +558,21 @@ export default function Member3Module({
                 }}
                 placeholder="Search Dindigul, Chennai..."
                 value={searchQuery}
-                onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => {
+                  if (userTypingRef.current && suggestions.length > 0) {
+                    setShowSuggestions(true);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    userTypingRef.current = false;
+                    setShowSuggestions(false);
+                  }
+                }}
+                onChange={(e) => {
+                  userTypingRef.current = true;
+                  setSearchQuery(e.target.value);
+                }}
               />
 
               {showSuggestions && suggestions.length > 0 && (

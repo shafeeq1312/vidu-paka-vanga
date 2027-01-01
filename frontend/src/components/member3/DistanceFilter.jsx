@@ -7,10 +7,13 @@ import {
   MapPin,
   Maximize,
   RotateCcw,
+  Scale,
   SlidersHorizontal,
+  Sparkles,
   Square,
   X,
 } from 'lucide-react';
+import PropertyCompareModal from './PropertyCompareModal.jsx';
 import { apiRequest } from '../../shared/api';
 import { useAuth } from '../../shared/AuthContext';
 import {
@@ -53,7 +56,87 @@ export default function DistanceFilter({
   const { user } = useAuth();
   const userId = user?._id || user?.id || null;
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draft, setDraft] = useState({
+    district: selectedDistrict,
+    listingType,
+    bhk,
+    areaRange,
+    budget,
+    filterCategory,
+    maxDistanceKm,
+  });
+
+  useEffect(() => {
+    if (filtersOpen) {
+      setDraft({
+        district: selectedDistrict,
+        listingType,
+        bhk,
+        areaRange,
+        budget,
+        filterCategory,
+        maxDistanceKm,
+      });
+    }
+  }, [
+    filtersOpen,
+    selectedDistrict,
+    listingType,
+    bhk,
+    areaRange,
+    budget,
+    filterCategory,
+    maxDistanceKm,
+  ]);
+
+  const draftFilterCount = [
+    draft.listingType !== 'all',
+    Boolean(draft.bhk),
+    Boolean(draft.areaRange),
+    Boolean(draft.budget),
+    draft.maxDistanceKm !== 10,
+    draft.district !== 'All',
+  ].filter(Boolean).length;
+
+  const handleApplyFilters = () => {
+    if (onDistrictChange && draft.district !== selectedDistrict) {
+      onDistrictChange(draft.district);
+    }
+    if (onListingTypeChange && draft.listingType !== listingType) {
+      onListingTypeChange(draft.listingType);
+    }
+    if (onBhkChange && draft.bhk !== bhk) {
+      onBhkChange(draft.bhk);
+    }
+    if (onAreaRangeChange && draft.areaRange !== areaRange) {
+      onAreaRangeChange(draft.areaRange);
+    }
+    if (onBudgetChange && draft.budget !== budget) {
+      onBudgetChange(draft.budget);
+    }
+    if (onFilterCategoryChange && draft.filterCategory !== filterCategory) {
+      onFilterCategoryChange(draft.filterCategory);
+    }
+    if (onMaxDistanceChange && draft.maxDistanceKm !== maxDistanceKm) {
+      onMaxDistanceChange(draft.maxDistanceKm);
+    }
+    setFiltersOpen(false);
+  };
+
+  const handleResetDraft = () => {
+    setDraft({
+      district: 'All',
+      listingType: 'all',
+      bhk: '',
+      areaRange: '',
+      budget: '',
+      filterCategory: filterCategory || 'bus_stop',
+      maxDistanceKm: 10,
+    });
+  };
   const [compareIds, setCompareIds] = useState([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareNotice, setCompareNotice] = useState('');
   const [savedIds, setSavedIds] = useState(() => new Set());
   const [savingId, setSavingId] = useState('');
 
@@ -134,15 +217,38 @@ export default function DistanceFilter({
     });
   };
 
+  const comparedProperties = properties.filter((p) => compareIds.includes(p.id));
+  const compareListingType = comparedProperties[0]?.listingType || null;
+
   const toggleCompare = (e, id) => {
     e.stopPropagation();
-    setCompareIds((prev) =>
-      prev.includes(id)
-        ? prev.filter((item) => item !== id)
-        : prev.length < 3
-        ? [...prev, id]
-        : [...prev.slice(1), id]
-    );
+    const targetProp = properties.find((p) => p.id === id);
+    if (!targetProp) return;
+
+    setCompareIds((prev) => {
+      if (prev.includes(id)) {
+        const next = prev.filter((item) => item !== id);
+        setCompareNotice('');
+        return next;
+      }
+
+      const activeType = properties.find((p) => p.id === prev[0])?.listingType;
+      if (activeType && targetProp.listingType && activeType !== targetProp.listingType) {
+        const activeLbl = activeType === 'rent' ? 'Rent' : 'Sale';
+        const targetLbl = targetProp.listingType === 'rent' ? 'Rent' : 'Sale';
+        setCompareNotice(
+          `You can only compare ${activeLbl} with ${activeLbl} properties (cannot mix ${activeLbl} & ${targetLbl}).`
+        );
+        return prev;
+      }
+
+      setCompareNotice('');
+      const next = prev.length < 3 ? [...prev, id] : [...prev.slice(1), id];
+      if (next.length >= 2) {
+        setCompareOpen(true);
+      }
+      return next;
+    });
   };
 
   const activeFilterCount = [
@@ -152,8 +258,6 @@ export default function DistanceFilter({
     Boolean(budget),
     maxDistanceKm !== 10,
   ].filter(Boolean).length;
-
-  const comparedProperties = properties.filter((p) => compareIds.includes(p.id));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
@@ -184,6 +288,38 @@ export default function DistanceFilter({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {comparedProperties.length >= 1 && (
+              <>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${comparedProperties.length >= 2 ? 'btn-primary' : 'btn-soft'}`}
+                  disabled={comparedProperties.length < 2}
+                  onClick={() => setCompareOpen(true)}
+                  title={
+                    comparedProperties.length < 2
+                      ? 'Select 1 more property to compare'
+                      : 'Open full AI comparison view'
+                  }
+                >
+                  <Sparkles size={14} />
+                  {comparedProperties.length < 2
+                    ? `Compare (1/2)`
+                    : `Compare (${comparedProperties.length})`}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  onClick={() => {
+                    setCompareOpen(false);
+                    setCompareIds([]);
+                  }}
+                  title="Clear selected compare properties"
+                >
+                  <X size={13} />
+                </button>
+              </>
+            )}
+
             {activeFilterCount > 0 && onResetFilters && (
               <button
                 type="button"
@@ -220,187 +356,243 @@ export default function DistanceFilter({
           </div>
         </div>
 
-        {/* Collapsible Organized Filter Drawer (Opens on Filter Click) */}
-        {filtersOpen && (
+        {compareNotice && (
           <div
-            className="m3-filter-drawer fade-up"
+            className="alert alert-info"
             style={{
-              background: 'rgba(240, 249, 255, 0.72)',
-              backdropFilter: 'blur(14px)',
-              border: '1px solid rgba(186, 230, 253, 0.8)',
-              borderRadius: 20,
-              padding: 20,
-              marginBottom: 22,
+              marginBottom: 14,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              fontSize: '0.84rem',
             }}
           >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 16,
-              }}
+            <span>{compareNotice}</span>
+            <button
+              type="button"
+              className="btn btn-soft btn-sm"
+              style={{ padding: '2px 8px' }}
+              onClick={() => setCompareNotice('')}
             >
-              <strong style={{ fontSize: '0.92rem' }}>Filter Properties</strong>
+              <X size={12} />
+            </button>
+          </div>
+        )}
+
+        {/* Collapsible Organized Filter Drawer (Opens on Filter Click) */}
+        {filtersOpen && (
+          <div className="m3-filter-drawer fade-up">
+            <div className="m3-filter-head">
+              <div>
+                <h3 className="m3-filter-title">Filter Properties</h3>
+                <p className="m3-filter-sub">
+                  Choose your preferences below and click <strong>Apply Filters</strong>.
+                </p>
+              </div>
               <button
                 type="button"
-                className="btn btn-soft btn-sm"
+                className="m3-filter-close"
+                aria-label="Close filters"
                 onClick={() => setFiltersOpen(false)}
               >
-                <X size={14} />
-                Done
+                <X size={16} />
               </button>
             </div>
 
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 16,
-                alignItems: 'center',
-                marginBottom: 16,
-              }}
-            >
-              <div>
-                <span className="field-label" style={{ marginBottom: 6 }}>
-                  Listing Type
-                </span>
-                <div className="m3-cat-pills" style={{ marginBottom: 0 }}>
-                  {[
-                    { id: 'all', label: 'All' },
-                    { id: 'sale', label: 'For Sale' },
-                    { id: 'rent', label: 'For Rent' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className={`m3-cat-pill ${listingType === opt.id ? 'active' : ''}`}
-                      onClick={() => onListingTypeChange(opt.id)}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+            {/* Section 1: Listing Type & Bedrooms */}
+            <div className="m3-filter-section">
+              <div className="m3-filter-row-2">
+                <div className="m3-filter-group">
+                  <span className="m3-filter-lbl">Listing Type</span>
+                  <div className="m3-cat-pills" style={{ marginBottom: 0 }}>
+                    {[
+                      { id: 'all', label: 'All' },
+                      { id: 'sale', label: 'For Sale' },
+                      { id: 'rent', label: 'For Rent' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`m3-cat-pill ${draft.listingType === opt.id ? 'active' : ''}`}
+                        onClick={() =>
+                          setDraft((d) => ({
+                            ...d,
+                            listingType: opt.id,
+                            budget:
+                              opt.id === 'sale' && d.budget.startsWith('rent_')
+                                ? ''
+                                : opt.id === 'rent' && d.budget.startsWith('sale_')
+                                ? ''
+                                : d.budget,
+                          }))
+                        }
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <span className="field-label" style={{ marginBottom: 6 }}>
-                  Bedrooms (BHK)
-                </span>
-                <div className="m3-cat-pills" style={{ marginBottom: 0 }}>
-                  {[
-                    { id: '', label: 'Any' },
-                    { id: '2', label: '2 BHK' },
-                    { id: '3', label: '3 BHK' },
-                    { id: '4', label: '4+ BHK' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id || 'all-bhk'}
-                      type="button"
-                      className={`m3-cat-pill ${bhk === opt.id ? 'active' : ''}`}
-                      onClick={() => onBhkChange(opt.id)}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                <div className="m3-filter-group">
+                  <span className="m3-filter-lbl">Bedrooms (BHK)</span>
+                  <div className="m3-cat-pills" style={{ marginBottom: 0 }}>
+                    {[
+                      { id: '', label: 'Any' },
+                      { id: '2', label: '2 BHK' },
+                      { id: '3', label: '3 BHK' },
+                      { id: '4', label: '4+ BHK' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id || 'all-bhk'}
+                        type="button"
+                        className={`m3-cat-pill ${draft.bhk === opt.id ? 'active' : ''}`}
+                        onClick={() => setDraft((d) => ({ ...d, bhk: opt.id }))}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div
-              className="m3-filter-bar"
-              style={{
-                gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))',
-                marginBottom: 0,
-              }}
-            >
-              <div>
-                <label className="field-label" style={{ marginBottom: 6 }}>
-                  Location (District)
-                </label>
-                <select
-                  className="select"
-                  value={selectedDistrict}
-                  onChange={(e) => onDistrictChange(e.target.value)}
-                >
-                  <option value="All">All 38 Districts</option>
-                  {districts.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            {/* Section 2: Location, Area & Budget */}
+            <div className="m3-filter-section">
+              <div className="m3-filter-row-3">
+                <div className="m3-filter-group">
+                  <label className="m3-filter-lbl">Location (District)</label>
+                  <select
+                    className="select"
+                    value={draft.district}
+                    onChange={(e) => setDraft((d) => ({ ...d, district: e.target.value }))}
+                  >
+                    <option value="All">All 38 Districts</option>
+                    {districts.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div>
-                <label className="field-label" style={{ marginBottom: 6 }}>
-                  Area (Sq.ft)
-                </label>
-                <select
-                  className="select"
-                  value={areaRange}
-                  onChange={(e) => onAreaRangeChange(e.target.value)}
-                >
-                  <option value="">Any Area Size</option>
-                  <option value="under1200">Under 1,200 sq.ft</option>
-                  <option value="1200to1800">1,200 – 1,800 sq.ft</option>
-                  <option value="above1800">Above 1,800 sq.ft</option>
-                </select>
-              </div>
+                <div className="m3-filter-group">
+                  <label className="m3-filter-lbl">Area (Sq.ft)</label>
+                  <select
+                    className="select"
+                    value={draft.areaRange}
+                    onChange={(e) => setDraft((d) => ({ ...d, areaRange: e.target.value }))}
+                  >
+                    <option value="">Any Area Size</option>
+                    <option value="under1200">Under 1,200 sq.ft</option>
+                    <option value="1200to1800">1,200 – 1,800 sq.ft</option>
+                    <option value="above1800">Above 1,800 sq.ft</option>
+                  </select>
+                </div>
 
-              <div>
-                <label className="field-label" style={{ marginBottom: 6 }}>
-                  Budget
-                </label>
-                <select
-                  className="select"
-                  value={budget}
-                  onChange={(e) => onBudgetChange(e.target.value)}
-                >
-                  <option value="">Any Budget</option>
-                  <optgroup label="Rent Budget (Monthly)">
-                    <option value="rent_under18k">Rent: Under ₹18,000/mo</option>
-                    <option value="rent_18kto30k">Rent: ₹18,000 – ₹30,000/mo</option>
-                    <option value="rent_above30k">Rent: Above ₹30,000/mo</option>
-                  </optgroup>
-                  <optgroup label="Sale Budget">
-                    <option value="sale_under75l">Sale: Under ₹75 Lakhs</option>
-                    <option value="sale_75lto120l">Sale: ₹75L – ₹1.2 Cr</option>
-                    <option value="sale_above120l">Sale: Above ₹1.2 Cr</option>
-                  </optgroup>
-                </select>
+                <div className="m3-filter-group">
+                  <label className="m3-filter-lbl">Budget</label>
+                  <select
+                    className="select"
+                    value={draft.budget}
+                    onChange={(e) => setDraft((d) => ({ ...d, budget: e.target.value }))}
+                  >
+                    <option value="">Any Budget</option>
+                    {draft.listingType !== 'sale' && (
+                      <optgroup label="Rent Budget (Monthly)">
+                        <option value="rent_under18k">Rent: Under ₹18,000/mo</option>
+                        <option value="rent_18kto30k">Rent: ₹18,000 – ₹30,000/mo</option>
+                        <option value="rent_above30k">Rent: Above ₹30,000/mo</option>
+                      </optgroup>
+                    )}
+                    {draft.listingType !== 'rent' && (
+                      <optgroup label="Sale Budget">
+                        <option value="sale_under75l">Sale: Under ₹75 Lakhs</option>
+                        <option value="sale_75lto120l">Sale: ₹75L – ₹1.2 Cr</option>
+                        <option value="sale_above120l">Sale: Above ₹1.2 Cr</option>
+                      </optgroup>
+                    )}
+                  </select>
+                </div>
               </div>
+            </div>
 
-              <div>
-                <label className="field-label" style={{ marginBottom: 6 }}>
-                  Nearest Facility
-                </label>
-                <select
-                  className="select"
-                  value={filterCategory}
-                  onChange={(e) => onFilterCategoryChange(e.target.value)}
-                >
-                  {FILTER_CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
+            {/* Section 3: Proximity & Distance */}
+            <div className="m3-filter-section m3-filter-section--last">
+              <div className="m3-filter-row-2">
+                <div className="m3-filter-group">
+                  <label className="m3-filter-lbl">Nearest Facility</label>
+                  <select
+                    className="select"
+                    value={draft.filterCategory}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, filterCategory: e.target.value }))
+                    }
+                  >
+                    {FILTER_CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="m3-filter-group">
+                  <div className="m3-filter-lbl-row">
+                    <label className="m3-filter-lbl">Max Distance</label>
+                    <span className="m3-filter-dist-val">{draft.maxDistanceKm} km</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="1"
+                    max="15"
+                    step="1"
+                    value={draft.maxDistanceKm}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, maxDistanceKm: Number(e.target.value) }))
+                    }
+                    className="m3-filter-slider"
+                  />
+                  <div className="m3-filter-slider-ticks">
+                    <span>1 km</span>
+                    <span>8 km</span>
+                    <span>15 km</span>
+                  </div>
+                </div>
               </div>
+            </div>
 
-              <div>
-                <label className="field-label" style={{ marginBottom: 6 }}>
-                  Max Distance: <strong>{maxDistanceKm} km</strong>
-                </label>
-                <input
-                  type="range"
-                  min="1"
-                  max="15"
-                  step="1"
-                  value={maxDistanceKm}
-                  onChange={(e) => onMaxDistanceChange(Number(e.target.value))}
-                  style={{ width: '100%', accentColor: '#0284c7' }}
-                />
+            {/* Action Footer with Apply Filters CTA */}
+            <div className="m3-filter-footer">
+              <span className="m3-filter-count-pill">
+                {draftFilterCount === 0
+                  ? 'No extra filters selected'
+                  : `${draftFilterCount} filter${draftFilterCount > 1 ? 's' : ''} ready to apply`}
+              </span>
+              <div className="m3-filter-footer-btns">
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  onClick={handleResetDraft}
+                >
+                  <RotateCcw size={13} />
+                  Reset All
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setFiltersOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm m3-filter-apply-btn"
+                  onClick={handleApplyFilters}
+                >
+                  <SlidersHorizontal size={14} />
+                  Apply Filters
+                </button>
               </div>
             </div>
           </div>
@@ -462,18 +654,38 @@ export default function DistanceFilter({
                     >
                       <Heart size={16} fill={isSaved ? 'currentColor' : 'none'} />
                     </button>
-                    <button
-                      type="button"
-                      onClick={(e) => toggleCompare(e, prop.id)}
-                      className={`absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold shadow-sm backdrop-blur-md transition ${
-                        isCompared
-                          ? 'bg-ember text-white'
-                          : 'bg-slate-900/75 text-white hover:bg-slate-900'
-                      }`}
-                    >
-                      {isCompared ? <CheckSquare size={12} /> : <Square size={12} />}
-                      Compare
-                    </button>
+                    {(() => {
+                      const isTypeMismatch = Boolean(
+                        compareListingType &&
+                          prop.listingType &&
+                          compareListingType !== prop.listingType
+                      );
+                      return (
+                        <button
+                          type="button"
+                          onClick={(e) => toggleCompare(e, prop.id)}
+                          title={
+                            isTypeMismatch
+                              ? `Only ${compareListingType === 'rent' ? 'Rent' : 'Sale'} homes can be compared together`
+                              : isCompared
+                              ? 'Remove from compare'
+                              : 'Add to compare'
+                          }
+                          className={`absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold shadow-sm backdrop-blur-md transition ${
+                            isCompared
+                              ? 'bg-ember text-white'
+                              : isTypeMismatch
+                              ? 'bg-slate-900/40 text-white/60 cursor-not-allowed'
+                              : 'bg-slate-900/75 text-white hover:bg-slate-900'
+                          }`}
+                        >
+                          {isCompared ? <CheckSquare size={12} /> : <Square size={12} />}
+                          {isTypeMismatch
+                            ? `${compareListingType === 'rent' ? 'Rent' : 'Sale'} only`
+                            : 'Compare'}
+                        </button>
+                      );
+                    })()}
                   </div>
 
                   <div className="flex flex-1 flex-col gap-2.5 p-5">
@@ -528,48 +740,15 @@ export default function DistanceFilter({
         )}
       </section>
 
-      {comparedProperties.length >= 2 && (
-        <section className="m3-compare-drawer">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <div>
-              <div className="step-label">Side-by-Side Comparison</div>
-              <h3 className="step-title" style={{ fontSize: '1.45rem' }}>
-                Comparing {comparedProperties.length} Selected Properties
-              </h3>
-            </div>
-            <button type="button" className="btn btn-soft btn-sm" onClick={() => setCompareIds([])}>
-              <X size={14} /> Clear Comparison
-            </button>
-          </div>
-
-          <div className="m3-compare-table">
-            {comparedProperties.map((p) => (
-              <div key={p.id} className="m3-nearby-item" style={{ flexDirection: 'column', alignItems: 'flex-start', background: '#fff' }}>
-                <h4 style={{ fontSize: '0.96rem' }}>{p.name}</h4>
-                <div style={{ fontSize: '0.82rem', color: '#1d5b8c', fontWeight: 700 }}>
-                  {p.priceLabel} ({p.listingType === 'rent' ? 'Rent' : 'Sale'})
-                </div>
-                <div style={{ fontSize: '0.79rem', color: 'var(--ink-secondary)' }}>
-                  {p.bedrooms} BHK · {p.bathrooms} Baths · {p.areaSqft}
-                </div>
-                {p.nearestFacility && (
-                  <div style={{ fontSize: '0.78rem', color: '#21633a', fontWeight: 600 }}>
-                    Nearest {p.nearestFacility.name}: ~{p.nearestFacility.distanceKm} km
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  style={{ width: '100%', marginTop: 6 }}
-                  onClick={() => onSelectProperty(p)}
-                >
-                  Open Full Tour
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      <PropertyCompareModal
+        open={compareOpen && comparedProperties.length >= 2}
+        properties={comparedProperties}
+        onClose={() => setCompareOpen(false)}
+        onOpenProperty={onSelectProperty}
+        onRemoveProperty={(id) =>
+          setCompareIds((prev) => prev.filter((item) => item !== id))
+        }
+      />
     </div>
   );
 }

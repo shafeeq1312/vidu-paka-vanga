@@ -1,5 +1,6 @@
 // All 38 Tamil Nadu Districts with real coordinates and realistic Rent & Sale sample properties.
 // Uses verified architectural photography & authentic nearby landmark names.
+import { EXTRA_LOCAL_AREAS } from './extraAreasData.js';
 
 // All 15 verified HTTP-200 architectural & interior photos
 const EXTERIOR_VILLA_PHOTOS = [
@@ -226,6 +227,105 @@ export function buildTamilNaduProperties() {
           { roomName: 'Living Room', imageUrl: liv3 },
           { roomName: 'Kitchen & Dining', imageUrl: kit4 },
           { roomName: 'Master Bedroom', imageUrl: bed1 },
+        ],
+        has3dPreview: true,
+        has360View: true,
+      });
+    });
+
+    // Guarantee EVERY extra local area across all 38 districts has 1 Sale + 1 Rent home
+    const primarySeen = new Set(d.areas.map((a) => a.toLowerCase()));
+    const extras = EXTRA_LOCAL_AREAS[d.name] || [];
+    extras.forEach((areaName, extraIdx) => {
+      const areaLower = areaName.toLowerCase();
+      if (primarySeen.has(areaLower)) return;
+      primarySeen.add(areaLower);
+
+      const areaSlug = areaLower.replace(/[^a-z0-9]+/g, '-');
+      const seed = idx * 31 + extraIdx + 100;
+      const angle = ((extraIdx + 7) * 2.39996) % (Math.PI * 2);
+      const ring = 0.008 + (extraIdx % 6) * 0.009;
+      const baseLat = d.lat + Math.sin(angle) * ring;
+      const baseLng = d.lng + Math.cos(angle) * ring;
+
+      const ext1 = EXTERIOR_VILLA_PHOTOS[seed % EXTERIOR_VILLA_PHOTOS.length];
+      const ext2 = EXTERIOR_VILLA_PHOTOS[(seed + 1) % EXTERIOR_VILLA_PHOTOS.length];
+      const liv1 = LIVING_PHOTOS[seed % LIVING_PHOTOS.length];
+      const liv2 = LIVING_PHOTOS[(seed + 2) % LIVING_PHOTOS.length];
+      const bed1 = BEDROOM_PHOTOS[seed % BEDROOM_PHOTOS.length];
+      const bed2 = BEDROOM_PHOTOS[(seed + 1) % BEDROOM_PHOTOS.length];
+      const kit1 = KITCHEN_DINING_PHOTOS[seed % KITCHEN_DINING_PHOTOS.length];
+      const kit2 = KITCHEN_DINING_PHOTOS[(seed + 1) % KITCHEN_DINING_PHOTOS.length];
+
+      const saleLakhs = 48 + ((seed % 9) * 9);
+      const saleSqft = 1420 + ((seed % 6) * 115);
+      list.push({
+        id: `tn-${slug}-${areaSlug}-sale-1`,
+        name: `${areaName} Modern Villa`,
+        district: d.name,
+        area: areaName,
+        location: `${areaName}, ${d.name}, Tamil Nadu`,
+        listingType: 'sale',
+        architectureStyle: seed % 2 === 0 ? 'courtyard-villa' : 'duplex-garden',
+        themeColor: THEME_COLORS[seed % THEME_COLORS.length],
+        type: '3 BHK Independent Villa',
+        priceLabel: saleLakhs >= 100 ? `₹${(saleLakhs / 100).toFixed(2)} Cr` : `₹${saleLakhs} Lakhs`,
+        priceInLakhs: saleLakhs,
+        rentMonthly: 0,
+        bedrooms: 3,
+        bathrooms: 3,
+        areaSqft: `${saleSqft} sq.ft`,
+        areaSqftNum: saleSqft,
+        furnishing: seed % 2 === 0 ? 'Semi-Furnished' : 'Fully Furnished',
+        facing: seed % 2 === 0 ? 'East Facing' : 'North Facing',
+        parking: '2 Covered Car Parking',
+        highlights: ['Vastu Compliant', 'Modular Kitchen', '24x7 Water', 'Solar Ready'],
+        description: `Well-planned 3 BHK independent villa for sale in ${areaName}, ${d.name} with bright interiors, covered parking, and quick access to schools and transit.`,
+        latitude: Number((baseLat + 0.0018).toFixed(5)),
+        longitude: Number((baseLng + 0.0018).toFixed(5)),
+        photos: [ext1, liv1, bed1, kit1],
+        panoramas: [
+          { roomName: 'Full 360° Sphere Sample', imageUrl: TRUE_360_SAMPLES[seed % TRUE_360_SAMPLES.length] },
+          { roomName: 'Living Room', imageUrl: liv1 },
+          { roomName: 'Kitchen & Dining', imageUrl: kit1 },
+          { roomName: 'Master Bedroom', imageUrl: bed1 },
+        ],
+        has3dPreview: true,
+        has360View: true,
+      });
+
+      const rentMonthly = (11 + (seed % 7) * 2) * 1000 + 500;
+      const rentSqft = 980 + ((seed % 5) * 95);
+      list.push({
+        id: `tn-${slug}-${areaSlug}-rent-1`,
+        name: `${areaName} Residency`,
+        district: d.name,
+        area: areaName,
+        location: `${areaName}, ${d.name}, Tamil Nadu`,
+        listingType: 'rent',
+        architectureStyle: 'modern-apartment',
+        themeColor: THEME_COLORS[(seed + 1) % THEME_COLORS.length],
+        type: '2 BHK Family Apartment',
+        priceLabel: `₹${11 + (seed % 7) * 2},500 / mo`,
+        priceInLakhs: 0,
+        rentMonthly,
+        bedrooms: 2,
+        bathrooms: 2,
+        areaSqft: `${rentSqft} sq.ft`,
+        areaSqftNum: rentSqft,
+        furnishing: seed % 3 === 0 ? 'Fully Furnished' : 'Semi-Furnished',
+        facing: 'North Facing',
+        parking: '1 Covered Parking',
+        highlights: ['Power Backup', 'Balcony View', '24x7 Security', 'Family Friendly'],
+        description: `Comfortable 2 BHK rental home in ${areaName}, ${d.name} close to markets, banks, hospitals, and daily bus stops.`,
+        latitude: Number((baseLat - 0.0016).toFixed(5)),
+        longitude: Number((baseLng + 0.0022).toFixed(5)),
+        photos: [ext2, liv2, bed2, kit2],
+        panoramas: [
+          { roomName: 'Full 360° Sphere Sample', imageUrl: TRUE_360_SAMPLES[(seed + 1) % TRUE_360_SAMPLES.length] },
+          { roomName: 'Living Room', imageUrl: liv2 },
+          { roomName: 'Kitchen & Dining', imageUrl: kit2 },
+          { roomName: 'Master Bedroom', imageUrl: bed2 },
         ],
         has3dPreview: true,
         has360View: true,

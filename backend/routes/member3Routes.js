@@ -1,6 +1,7 @@
 import express from 'express';
 import { createRequire } from 'module';
 import {
+  aiCompareProperties,
   aiRealEstateChat,
   analyzeLocationMarketCost,
   deletePropertyMedia,
@@ -45,6 +46,7 @@ router.get('/location/nearby', getNearbyByCoordinates);
 router.get('/location/market-analysis', analyzeLocationMarketCost);
 router.post('/location/future-value', predictPropertyFutureValue);
 router.post('/ai/chat', aiRealEstateChat);
+router.post('/ai/compare', aiCompareProperties);
 router.get('/member3/properties', listPropertiesWithDistance);
 
 // Property Location, Nearby & Media APIs

@@ -1,7 +1,8 @@
-import {
+﻿import {
   TAMIL_NADU_DISTRICTS,
   TAMIL_NADU_PROPERTIES,
 } from './tamilNaduData.js';
+import { EXTRA_LOCAL_AREAS } from './extraAreasData.js';
 
 export const NEARBY_CATEGORIES = {
   bus_stop: {
@@ -251,6 +252,7 @@ export async function reverseGeocodeCoords(lat, lng) {
   }
 }
 
+
 export async function searchLocations(query, listingType = 'all') {
   const q = String(query || '').trim().toLowerCase();
   if (!q) return { places: [], properties: [] };
@@ -268,26 +270,54 @@ export async function searchLocations(query, listingType = 'all') {
         p.location.toLowerCase().includes(q))
   );
 
-  const matchedDistricts = TAMIL_NADU_DISTRICTS.filter(
-    (d) =>
-      d.name.toLowerCase().includes(q) ||
-      d.areas.some((a) => a.toLowerCase().includes(q))
-  ).map((d) => ({
-    id: `dist-${d.name.toLowerCase()}`,
-    name: `${d.name} District`,
-    displayName: `${d.name}, Tamil Nadu (${d.areas.length} localities)`,
-    latitude: d.lat,
-    longitude: d.lng,
-    district: d.name,
-  }));
+  const primaryDistricts = [];
+  const primaryAreas = [];
+  const secondaryDistricts = [];
+  const secondaryAreas = [];
 
-  const matchedAreas = [];
   for (const d of TAMIL_NADU_DISTRICTS) {
-    const distMatches = d.name.toLowerCase().includes(q);
-    for (const area of d.areas) {
-      if (distMatches || area.toLowerCase().includes(q)) {
-        matchedAreas.push({
-          id: `area-${d.name.toLowerCase()}-${area.toLowerCase().replace(/\s+/g, '-')}`,
+    const distNameLower = d.name.toLowerCase();
+    const distMatches = distNameLower.includes(q);
+    const seen = new Set();
+    const allAreas = [...d.areas, ...(EXTRA_LOCAL_AREAS[d.name] || [])];
+    const uniqueAreas = [];
+    for (const area of allAreas) {
+      const key = area.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      uniqueAreas.push(area);
+    }
+
+    const areaHits = uniqueAreas.filter((a) => a.toLowerCase().includes(q));
+    if (!distMatches && areaHits.length === 0) continue;
+
+    const districtEntry = {
+      id: `dist-${distNameLower}`,
+      name: `${d.name} District`,
+      displayName: `${d.name}, Tamil Nadu (${uniqueAreas.length} localities)`,
+      latitude: d.lat,
+      longitude: d.lng,
+      district: d.name,
+    };
+
+    if (distMatches) {
+      primaryDistricts.push(districtEntry);
+      for (const area of uniqueAreas) {
+        primaryAreas.push({
+          id: `area-${distNameLower}-${area.toLowerCase().replace(/\s+/g, '-')}`,
+          name: area,
+          area,
+          displayName: `${area}, ${d.name} District, Tamil Nadu`,
+          latitude: d.lat,
+          longitude: d.lng,
+          district: d.name,
+        });
+      }
+    } else {
+      secondaryDistricts.push(districtEntry);
+      for (const area of areaHits) {
+        secondaryAreas.push({
+          id: `area-${distNameLower}-${area.toLowerCase().replace(/\s+/g, '-')}`,
           name: area,
           area,
           displayName: `${area}, ${d.name} District, Tamil Nadu`,
@@ -298,6 +328,9 @@ export async function searchLocations(query, listingType = 'all') {
       }
     }
   }
+
+  const matchedDistricts = [...primaryDistricts, ...secondaryDistricts];
+  const matchedAreas = [...primaryAreas, ...secondaryAreas];
 
   // 2. Also query OpenStreetMap Nominatim for any specific town/street in Tamil Nadu
   let osmPlaces = [];
@@ -344,7 +377,13 @@ export async function searchLocations(query, listingType = 'all') {
   }
 
   return {
-    places: [...matchedDistricts, ...matchedAreas, ...osmPlaces].slice(0, 28),
+    places: [
+      ...primaryDistricts,
+      ...primaryAreas,
+      ...secondaryDistricts,
+      ...secondaryAreas,
+      ...osmPlaces,
+    ].slice(0, 48),
     properties: finalProps.slice(0, 40),
   };
 }

@@ -1474,3 +1474,368 @@ export async function aiRealEstateChat(req, res, next) {
     next(error);
   }
 }
+
+const COMPARE_CATEGORIES = [
+  { key: 'school', label: 'Schools' },
+  { key: 'hospital', label: 'Hospitals' },
+  { key: 'bus_stop', label: 'Transit / Bus' },
+  { key: 'bank', label: 'Banks & ATMs' },
+  { key: 'supermarket', label: 'Supermarkets' },
+];
+
+function parseNumericArea(areaStr) {
+  const m = String(areaStr || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
+  return m ? Number(m[1]) : 0;
+}
+
+function parseNumericPriceValue(prop) {
+  if (Number.isFinite(Number(prop?.priceValue)) && Number(prop.priceValue) > 0) {
+    return Number(prop.priceValue);
+  }
+  const s = String(prop?.priceLabel || prop?.price || '').toLowerCase();
+  const numMatch = s.replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
+  if (!numMatch) return 0;
+  const n = Number(numMatch[1]);
+  if (s.includes('cr')) return Math.round(n * 10000000);
+  if (s.includes('lakh') || s.includes('lac')) return Math.round(n * 100000);
+  if (s.includes('k')) return Math.round(n * 1000);
+  return Math.round(n);
+}
+
+/**
+ * POST /api/ai/compare
+ * Compares 2-3 properties with ALL specs + LIVE nearby amenities (schools, hospitals,
+ * transit, banks, supermarkets) within radiusKm, powered by Google Gemini AI when
+ * GEMINI_API_KEY is configured (with a smart statistical fallback otherwise).
+ */
+export async function aiCompareProperties(req, res, next) {
+  try {
+    await ensureTamilNaduSeeded();
+    const {
+      propertyIds = [],
+      properties: clientProperties = [],
+      radiusKm: rawRadius = 3,
+    } = req.body || {};
+
+    const radiusKm = Math.min(10, Math.max(1, Number(rawRadius) || 3));
+    const ids = (Array.isArray(propertyIds) ? propertyIds : []).slice(0, 3).map(String);
+    const clientList = Array.isArray(clientProperties) ? clientProperties.slice(0, 3) : [];
+
+    // Resolve full property objects from MongoDB (with fallback to client payload)
+    const resolved = [];
+    const targetIds = ids.length > 0 ? ids : clientList.map((p) => String(p?.id || ''));
+
+    for (let i = 0; i < Math.min(3, targetIds.length); i++) {
+      const pid = targetIds[i];
+      const fallbackObj = clientList.find((p) => String(p?.id || '') === pid) || clientList[i] || null;
+      let doc = null;
+      if (pid) {
+        try {
+          doc = await PropertyMedia.findOne({ propertyId: pid });
+        } catch {
+          doc = null;
+        }
+      }
+      const prop = doc ? serializeProperty(doc) : fallbackObj;
+      if (prop) resolved.push(prop);
+    }
+
+    if (resolved.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: 'Select at least 2 properties to compare.',
+      });
+    }
+
+    const types = new Set(resolved.map((p) => String(p.listingType || 'sale').toLowerCase()));
+    if (types.size > 1) {
+      return res.status(400).json({
+        success: false,
+        message: 'You can only compare Sale with Sale properties or Rent with Rent properties.',
+      });
+    }
+
+    // Fetch LIVE nearby places for every property & every key category in parallel
+    const enriched = await Promise.all(
+      resolved.map(async (prop) => {
+        const nearbyEntries = await Promise.all(
+          COMPARE_CATEGORIES.map(async ({ key, label }) => {
+            try {
+              const result = await findNearbyPlaces(prop, key, {
+                radiusMeters: Math.min(10000, Math.max(1000, radiusKm * 1000)),
+              });
+              const places = (result?.places || [])
+                .filter(
+                  (pl) =>
+                    Number.isFinite(Number(pl.distanceKm)) &&
+                    Number(pl.distanceKm) <= radiusKm
+                )
+                .sort((a, b) => Number(a.distanceKm) - Number(b.distanceKm));
+              return [
+                key,
+                {
+                  label,
+                  count: places.length,
+                  nearest: places[0]
+                    ? { name: places[0].name, distanceKm: Number(places[0].distanceKm.toFixed(2)) }
+                    : null,
+                  top: places.slice(0, 4).map((pl) => ({
+                    name: pl.name,
+                    distanceKm: Number(pl.distanceKm.toFixed(2)),
+                  })),
+                  source: result?.source || 'live',
+                },
+              ];
+            } catch {
+              return [
+                key,
+                { label, count: 0, nearest: null, top: [], source: 'unavailable' },
+              ];
+            }
+          })
+        );
+
+        const nearby = Object.fromEntries(nearbyEntries);
+        const areaNum = parseNumericArea(prop.areaSqft);
+        const priceNum = parseNumericPriceValue(prop);
+        const pricePerSqft =
+          areaNum > 0 && priceNum > 0 ? Math.round(priceNum / areaNum) : null;
+        const totalAmenities = Object.values(nearby).reduce(
+          (acc, cat) => acc + (cat?.count || 0),
+          0
+        );
+
+        return {
+          ...prop,
+          areaNum,
+          priceNum,
+          pricePerSqft,
+          totalAmenities,
+          nearby,
+        };
+      })
+    );
+
+    // Deterministic scores for reliable baseline & fallback
+    const bestValueItem = [...enriched]
+      .filter((p) => p.pricePerSqft > 0)
+      .sort((a, b) => a.pricePerSqft - b.pricePerSqft)[0] || enriched[0];
+
+    const bestSchoolsItem = [...enriched].sort((a, b) => {
+      const diff = (b.nearby.school?.count || 0) - (a.nearby.school?.count || 0);
+      if (diff !== 0) return diff;
+      const dA = a.nearby.school?.nearest?.distanceKm ?? 99;
+      const dB = b.nearby.school?.nearest?.distanceKm ?? 99;
+      return dA - dB;
+    })[0];
+
+    const bestTransitItem = [...enriched].sort((a, b) => {
+      const diff = (b.nearby.bus_stop?.count || 0) - (a.nearby.bus_stop?.count || 0);
+      if (diff !== 0) return diff;
+      const dA = a.nearby.bus_stop?.nearest?.distanceKm ?? 99;
+      const dB = b.nearby.bus_stop?.nearest?.distanceKm ?? 99;
+      return dA - dB;
+    })[0];
+
+    const scoredLocal = enriched.map((p) => {
+      let score = 58;
+      if (p.id === bestValueItem?.id) score += 14;
+      if (p.id === bestSchoolsItem?.id) score += 10;
+      if (p.id === bestTransitItem?.id) score += 8;
+      score += Math.min(12, Math.round(p.totalAmenities * 0.6));
+      if ((p.bedrooms || 0) >= 3) score += 4;
+      if (/east|north/i.test(String(p.facing || ''))) score += 3;
+      if (String(p.furnishing || '').toLowerCase().includes('full')) score += 3;
+      score = Math.max(52, Math.min(98, score));
+
+      const pros = [];
+      const cons = [];
+      if (p.pricePerSqft) {
+        pros.push(
+          p.id === bestValueItem?.id
+            ? `Lowest rate at ₹${p.pricePerSqft.toLocaleString('en-IN')}/sq.ft`
+            : `₹${p.pricePerSqft.toLocaleString('en-IN')}/sq.ft (${p.listingType === 'rent' ? 'rent' : 'sale'})`
+        );
+      }
+      if ((p.nearby.school?.count || 0) > 0) {
+        pros.push(
+          `${p.nearby.school.count} school${p.nearby.school.count > 1 ? 's' : ''} within ${radiusKm} km (nearest ${p.nearby.school.nearest.distanceKm} km)`
+        );
+      } else {
+        cons.push(`No schools mapped inside ${radiusKm} km`);
+      }
+      if ((p.nearby.hospital?.count || 0) > 0) {
+        pros.push(
+          `${p.nearby.hospital.count} hospital${p.nearby.hospital.count > 1 ? 's' : ''} nearby (nearest ${p.nearby.hospital.nearest.distanceKm} km)`
+        );
+      } else {
+        cons.push(`Limited hospital options inside ${radiusKm} km`);
+      }
+      if ((p.nearby.bus_stop?.count || 0) > 0) {
+        pros.push(`Good transit: ${p.nearby.bus_stop.count} bus stops nearby`);
+      } else {
+        cons.push(`Fewer transit stops within ${radiusKm} km`);
+      }
+      if (p.id !== bestValueItem?.id && bestValueItem?.pricePerSqft && p.pricePerSqft > bestValueItem.pricePerSqft) {
+        const diffPct = Math.round(
+          ((p.pricePerSqft - bestValueItem.pricePerSqft) / bestValueItem.pricePerSqft) * 100
+        );
+        if (diffPct > 0) cons.push(`~${diffPct}% costlier per sq.ft than ${bestValueItem.name}`);
+      }
+      if (cons.length === 0) cons.push('Verify exact water supply & society maintenance in person');
+
+      return {
+        propertyId: p.id,
+        score,
+        bestFor:
+          p.id === bestSchoolsItem?.id
+            ? 'Families & Schools'
+            : p.id === bestValueItem?.id
+            ? 'Best Value Buyers'
+            : p.id === bestTransitItem?.id
+            ? 'Daily Commuters'
+            : 'Balanced Lifestyle',
+        pros: pros.slice(0, 3),
+        cons: cons.slice(0, 2),
+      };
+    });
+
+    const bestOverallLocal = [...scoredLocal].sort((a, b) => b.score - a.score)[0];
+    const bestOverallProp = enriched.find((p) => p.id === bestOverallLocal?.propertyId) || enriched[0];
+
+    let analysis = {
+      source: 'smart-local-analysis',
+      winnerId: bestOverallProp.id,
+      winnerName: bestOverallProp.name,
+      summary: `${bestOverallProp.name} leads overall inside ${radiusKm} km with ${bestOverallProp.totalAmenities} mapped nearby amenities (${bestOverallProp.nearby.school?.count || 0} schools, ${bestOverallProp.nearby.hospital?.count || 0} hospitals, ${bestOverallProp.nearby.bus_stop?.count || 0} bus stops). ${bestValueItem.name} offers the strongest rate per sq.ft.`,
+      categories: {
+        bestOverall: {
+          propertyId: bestOverallProp.id,
+          propertyName: bestOverallProp.name,
+          reason: `Highest combined livability & amenity score (${bestOverallLocal.score}/100) within ${radiusKm} km.`,
+        },
+        bestValue: {
+          propertyId: bestValueItem.id,
+          propertyName: bestValueItem.name,
+          reason: bestValueItem.pricePerSqft
+            ? `₹${bestValueItem.pricePerSqft.toLocaleString('en-IN')} / sq.ft — best value among selected homes.`
+            : `${bestValueItem.priceLabel} with ${bestValueItem.areaSqft}.`,
+        },
+        bestSchools: {
+          propertyId: bestSchoolsItem.id,
+          propertyName: bestSchoolsItem.name,
+          reason: `${bestSchoolsItem.nearby.school?.count || 0} schools within ${radiusKm} km${bestSchoolsItem.nearby.school?.nearest ? ` (nearest: ${bestSchoolsItem.nearby.school.nearest.name}, ${bestSchoolsItem.nearby.school.nearest.distanceKm} km)` : ''}.`,
+        },
+        bestTransit: {
+          propertyId: bestTransitItem.id,
+          propertyName: bestTransitItem.name,
+          reason: `${bestTransitItem.nearby.bus_stop?.count || 0} bus stops within ${radiusKm} km${bestTransitItem.nearby.bus_stop?.nearest ? ` (nearest: ${bestTransitItem.nearby.bus_stop.nearest.distanceKm} km)` : ''}.`,
+        },
+      },
+      perProperty: scoredLocal,
+    };
+
+    // Upgrade with LIVE Google Gemini API when GEMINI_API_KEY is configured
+    if (env.geminiApiKey) {
+      const compactSummary = enriched.map((p) => ({
+        id: p.id,
+        name: p.name,
+        district: p.district,
+        location: p.location,
+        listingType: p.listingType,
+        price: p.priceLabel,
+        pricePerSqft: p.pricePerSqft,
+        bedrooms: p.bedrooms,
+        bathrooms: p.bathrooms,
+        areaSqft: p.areaSqft,
+        facing: p.facing,
+        furnishing: p.furnishing,
+        parking: p.parking,
+        highlights: p.highlights || [],
+        nearbyWithinKm: radiusKm,
+        schools: { count: p.nearby.school?.count || 0, nearest: p.nearby.school?.nearest, top: p.nearby.school?.top?.map((x) => `${x.name} (${x.distanceKm}km)`) },
+        hospitals: { count: p.nearby.hospital?.count || 0, nearest: p.nearby.hospital?.nearest },
+        transit: { count: p.nearby.bus_stop?.count || 0, nearest: p.nearby.bus_stop?.nearest },
+        banks: { count: p.nearby.bank?.count || 0, nearest: p.nearby.bank?.nearest },
+        supermarkets: { count: p.nearby.supermarket?.count || 0, nearest: p.nearby.supermarket?.nearest },
+      }));
+
+      const prompt = `You are NestView, an expert Tamil Nadu real-estate comparison advisor. Compare these properties honestly using their exact live data (radius ${radiusKm} km):\n${JSON.stringify(compactSummary)}\n\nReturn ONLY valid JSON (no markdown fences) with exact shape:\n{"winnerId":"<id>","summary":"<2 crisp sentences comparing price, schools, hospitals & transit>","categories":{"bestOverall":{"propertyId":"<id>","reason":"<short>"},"bestValue":{"propertyId":"<id>","reason":"<short>"},"bestSchools":{"propertyId":"<id>","reason":"<short>"},"bestTransit":{"propertyId":"<id>","reason":"<short>"}},"perProperty":[{"propertyId":"<id>","score":85,"bestFor":"<2-3 words>","pros":["<short>","<short>","<short>"],"cons":["<short>","<short>"]}]}`;
+
+      try {
+        const gResp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+            env.geminiTextModel || 'gemini-2.0-flash'
+          )}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'x-goog-api-key': env.geminiApiKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { maxOutputTokens: 700, temperature: 0.3 },
+            }),
+          }
+        );
+        if (gResp.ok) {
+          const gJson = await gResp.json();
+          const rawText =
+            gJson?.candidates?.[0]?.content?.parts?.map((pt) => pt.text || '').join('') || '';
+          const match = rawText.match(/\{[\s\S]*\}/);
+          if (match) {
+            const parsed = JSON.parse(match[0]);
+            const byId = new Map(enriched.map((p) => [p.id, p]));
+            const winner = byId.get(parsed.winnerId) || bestOverallProp;
+            const enrichCat = (catKey, fallback) => {
+              const item = parsed?.categories?.[catKey];
+              const prop = item ? byId.get(item.propertyId) : null;
+              return prop
+                ? {
+                    propertyId: prop.id,
+                    propertyName: prop.name,
+                    reason: item.reason || fallback.reason,
+                  }
+                : fallback;
+            };
+
+            analysis = {
+              source: 'gemini-ai',
+              winnerId: winner.id,
+              winnerName: winner.name,
+              summary: parsed.summary || analysis.summary,
+              categories: {
+                bestOverall: enrichCat('bestOverall', analysis.categories.bestOverall),
+                bestValue: enrichCat('bestValue', analysis.categories.bestValue),
+                bestSchools: enrichCat('bestSchools', analysis.categories.bestSchools),
+                bestTransit: enrichCat('bestTransit', analysis.categories.bestTransit),
+              },
+              perProperty:
+                Array.isArray(parsed.perProperty) && parsed.perProperty.length === enriched.length
+                  ? parsed.perProperty.map((item, idx) => ({
+                      propertyId: item.propertyId || enriched[idx].id,
+                      score: Math.max(50, Math.min(99, Number(item.score) || scoredLocal[idx].score)),
+                      bestFor: item.bestFor || scoredLocal[idx].bestFor,
+                      pros: Array.isArray(item.pros) && item.pros.length ? item.pros.slice(0, 3) : scoredLocal[idx].pros,
+                      cons: Array.isArray(item.cons) && item.cons.length ? item.cons.slice(0, 2) : scoredLocal[idx].cons,
+                    }))
+                  : scoredLocal,
+            };
+          }
+        }
+      } catch {
+        // Keep smart-local-analysis fallback cleanly
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      radiusKm,
+      properties: enriched,
+      analysis,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
