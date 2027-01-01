@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import PropertyMedia from '../models/PropertyMedia.js';
+import PropertyMedia from '../Models/PropertyMedia.js';
 import M2Property from '../Models/Property.js';
-import { env } from '../config/env.js';
+import { env } from '../Config/env.js';
 import {
   NEARBY_CATEGORIES,
   findNearbyPlaces,

@@ -1,9 +1,9 @@
-import Enquiry from '../models/Enquiry.js';
-import Notification from '../models/Notification.js';
+import Enquiry from '../Models/Enquiry.js';
+import Notification from '../Models/Notification.js';
 import {
   isValidStatus,
   validateEnquiryPayload,
-} from '../middleware/validators.js';
+} from '../Middleware/validators.js';
 import { findMockPropertyById } from '../services/mockData.js';
 
 export async function createEnquiry(req, res, next) {

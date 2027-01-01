@@ -7,7 +7,7 @@ import {
   getSentEnquiries,
   submitPostVisitFeedback,
   updateEnquiryStatus,
-} from '../controllers/enquiryController.js';
+} from '../Controllers/enquiryController.js';
 
 const require = createRequire(import.meta.url);
 const { protect } = require('../Middleware/auth.js');

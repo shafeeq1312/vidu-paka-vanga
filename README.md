@@ -14,19 +14,19 @@ member4-module/
 ├── .env.example
 ├── README.md
 ├── backend/
-│   ├── config/
+│   ├── Config/
 │   │   ├── db.js
 │   │   └── env.js
-│   ├── controllers/
+│   ├── Controllers/
 │   │   ├── aiController.js
 │   │   ├── enquiryController.js
 │   │   └── notificationController.js
-│   ├── middleware/
+│   ├── Middleware/
 │   │   ├── authContext.js
 │   │   ├── errorHandler.js
 │   │   ├── uploadMiddleware.js
 │   │   └── validators.js
-│   ├── models/
+│   ├── Models/
 │   │   ├── Enquiry.js
 │   │   ├── InteriorDesign.js
 │   │   └── Notification.js

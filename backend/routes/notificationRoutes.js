@@ -3,7 +3,7 @@ import {
   getNotifications,
   markAllNotificationsRead,
   markNotificationRead,
-} from '../controllers/m4NotificationController.js';
+} from '../Controllers/m4NotificationController.js';
 
 const router = express.Router();
 

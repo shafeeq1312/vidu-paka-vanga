@@ -20,11 +20,11 @@ import {
   searchAnyLocation,
   upload3dModelMedia,
   uploadPanoramaMedia,
-} from '../controllers/member3Controller.js';
+} from '../Controllers/member3Controller.js';
 import {
   upload3dModel,
   uploadPanoramaImage,
-} from '../middleware/mediaUploadMiddleware.js';
+} from '../Middleware/mediaUploadMiddleware.js';
 
 const require = createRequire(import.meta.url);
 const { protect, requireRole } = require('../Middleware/auth.js');

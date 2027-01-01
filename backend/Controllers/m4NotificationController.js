@@ -1,4 +1,4 @@
-﻿import Notification from '../models/Notification.js';
+﻿import Notification from '../Models/Notification.js';
 
 export async function getNotifications(req, res, next) {
   try {

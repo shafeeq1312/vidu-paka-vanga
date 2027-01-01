@@ -5,8 +5,8 @@ import {
   deleteDesign,
   getDesigns,
   saveDesign,
-} from '../controllers/aiController.js';
-import { uploadRoomImage } from '../middleware/uploadMiddleware.js';
+} from '../Controllers/aiController.js';
+import { uploadRoomImage } from '../Middleware/uploadMiddleware.js';
 
 const require = createRequire(import.meta.url);
 const { protect } = require('../Middleware/auth.js');

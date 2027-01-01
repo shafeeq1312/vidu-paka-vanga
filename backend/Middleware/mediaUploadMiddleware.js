@@ -1,7 +1,7 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { env } from '../config/env.js';
+import { env } from '../Config/env.js';
 
 const mediaDir = path.join(env.uploadsDir, 'member3');
 if (!fs.existsSync(mediaDir)) {

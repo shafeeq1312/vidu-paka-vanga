@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { env, isLiveAiConfigured } from '../config/env.js';
+import { env, isLiveAiConfigured } from '../Config/env.js';
 import { DEMO_ROOM_IMAGES, DEMO_STYLE_IMAGES } from './mockData.js';
 
 function buildInteriorPrompt({

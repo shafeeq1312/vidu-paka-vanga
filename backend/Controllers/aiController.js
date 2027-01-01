@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import InteriorDesign from '../models/InteriorDesign.js';
+import InteriorDesign from '../Models/InteriorDesign.js';
 import { generateInteriorDesign } from '../services/aiImageService.js';
-import { env, isLiveAiConfigured } from '../config/env.js';
+import { env, isLiveAiConfigured } from '../Config/env.js';
 
 function safeUnlinkUpload(imageUrl) {
   if (!imageUrl || !imageUrl.startsWith('/uploads/')) return;
