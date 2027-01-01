@@ -66,7 +66,7 @@ export default function SavedPropertiesPage() {
 
   return (
     <div className="mx-auto max-w-[1380px] space-y-6 px-5 py-10 md:px-8">
-      <div>
+      <div className="saved-page-header">
         <span className="inline-flex rounded-full bg-sky-soft px-3 py-1 text-[12px] font-bold text-sky-mid">
           Your Shortlist {totalSaved > 0 ? `· ${totalSaved}` : ''}
         </span>

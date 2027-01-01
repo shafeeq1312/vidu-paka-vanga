@@ -402,31 +402,30 @@ export default function PropertyDetailsPage() {
               <Compass size={15} /> View Map, 360° &amp; 3D
             </button>
 
-            <button
-              type="button"
-              onClick={() =>
-                navigate('/enquiries', {
-                  state: {
-                    property: {
-                      id: property._id,
-                      name: property.title,
-                      location: `${property.area}, ${property.city}`,
-                      type: property.propertyType,
-                      priceLabel: formatPrice(property.price, property.listingType),
-                      ownerId: property.ownerId?._id || 'owner-demo-1',
-                      photos: images,
-                      image: images[0] || '',
+            {!isOwnerOrAdmin && user?.role !== 'owner' && user?.role !== 'admin' && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate('/enquiries', {
+                    state: {
+                      property: {
+                        id: property._id,
+                        name: property.title,
+                        location: `${property.area}, ${property.city}`,
+                        type: property.propertyType,
+                        priceLabel: formatPrice(property.price, property.listingType),
+                        ownerId: property.ownerId?._id || 'owner-demo-1',
+                        photos: images,
+                        image: images[0] || '',
+                      },
                     },
-                  },
-                })
-              }
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-100 py-3 text-[14px] font-bold text-slate-900 transition hover:bg-slate-200 cursor-pointer"
-            >
-              <MessageSquare size={15} />{' '}
-              {user && (user.role === 'owner' || user.role === 'admin')
-                ? 'View Received Enquiries'
-                : 'Send Enquiry / Book Visit'}
-            </button>
+                  })
+                }
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-slate-100 py-3 text-[14px] font-bold text-slate-900 transition hover:bg-slate-200 cursor-pointer"
+              >
+                <MessageSquare size={15} /> Send Enquiry / Book Visit
+              </button>
+            )}
 
             {property.listingType === 'sale' && (
               <button

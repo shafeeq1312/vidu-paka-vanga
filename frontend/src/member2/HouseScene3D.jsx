@@ -4,6 +4,7 @@ import { useTheme } from '../shared/ThemeContext';
 import { useWeather } from '../shared/WeatherContext';
 import { HOUSE_STYLES } from './houseStyles3D.js';
 import { createHouseTextures } from './houseTextures3D.js';
+import { createCelestialTextures } from './celestialTextures3D.js';
 
 const HOUSE_SPOTS = [
   { id: 'street', label: 'Street & Gate', floor: 'Outside', pos: [3.2, 2.05, 15.25], yaw: 0.21, pitch: -0.02 },
@@ -103,14 +104,14 @@ function resolveCollisions(nextX, nextZ, curY, colliders) {
 }
 
 function createSkyDome() {
-  const skyGeo = new THREE.SphereGeometry(52, 20, 14);
+  const skyGeo = new THREE.SphereGeometry(62, 28, 18);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      topColor: { value: new THREE.Color('#4a86c5') },
-      midColor: { value: new THREE.Color('#b9ddf7') },
-      bottomColor: { value: new THREE.Color('#f7fafd') },
+      topColor: { value: new THREE.Color('#2563a8') },
+      midColor: { value: new THREE.Color('#78b4e8') },
+      bottomColor: { value: new THREE.Color('#eaf4fd') },
     },
     vertexShader: `
       varying vec3 vWorldPos;
@@ -127,8 +128,8 @@ function createSkyDome() {
       varying vec3 vWorldPos;
       void main() {
         float h = normalize(vWorldPos).y;
-        vec3 col = mix(bottomColor, midColor, smoothstep(-0.08, 0.25, h));
-        col = mix(col, topColor, smoothstep(0.25, 0.85, h));
+        vec3 col = mix(bottomColor, midColor, smoothstep(-0.08, 0.24, h));
+        col = mix(col, topColor, smoothstep(0.24, 0.82, h));
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -147,6 +148,22 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
   root.add(groundFurnish);
   upperGroup.add(upperFurnish);
   const colliders = [];
+  const arrangeItems = {};
+  const makeArrangeGroup = (id, parent, ox, oy, oz) => {
+    const g = new THREE.Group();
+    g.position.set(ox, oy, oz);
+    parent.add(g);
+    arrangeItems[id] = {
+      group: g,
+      baseX: ox,
+      baseY: oy,
+      baseZ: oz,
+      targetX: ox,
+      targetZ: oz,
+      targetRotY: 0,
+    };
+    return g;
+  };
   const movingVehicles = [];
   const walkingPeople = [];
   const headlightCones = [];
@@ -247,23 +264,24 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
   if (!isLowPower) meadow.receiveShadow = true;
   root.add(meadow);
 
-  addBox(root, 15.6, 0.22, 12.6, mat.deck, 0.8, -0.11, 0.7);
-  addBox(root, 14.8, 0.16, 11.8, mat.grass, 0.8, -0.06, 0.7);
+  // Properly layered vertical elevations (eliminates ALL Z-fighting / glittering stripes!)
+  addBox(root, 15.6, 0.22, 12.6, mat.deck, 0.8, -0.16, 0.7);      // top = -0.05
+  addBox(root, 14.8, 0.14, 11.8, mat.grass, 0.8, -0.09, 0.7);     // top = -0.02
   // Concrete patio around house + pool
-  addBox(root, 12.0, 0.1, 7.6, mat.deck, 0.6, -0.03, 0.1);
+  addBox(root, 12.0, 0.08, 7.6, mat.deck, 0.6, -0.02, 0.1);       // top = +0.02 (0.04m above grass)
   // Pool deck extension
-  addBox(root, 4.4, 0.12, 5.4, mat.oak, 6.2, -0.02, 2.0);
+  addBox(root, 4.4, 0.08, 5.4, mat.oak, 6.2, 0.0, 2.0);           // top = +0.04 (0.02m above patio)
   // Back patio
-  addBox(root, 6.8, 0.1, 3.4, mat.deck, 0, -0.03, -4.9);
+  addBox(root, 6.8, 0.08, 3.4, mat.deck, 0, -0.02, -4.9);         // top = +0.02 (0.04m above grass)
 
   // Stepping stones leading to front entrance
   for (let i = 0; i < 6; i++) {
-    addBox(root, 1.35, 0.08, 0.56, mat.stucco, 0, 0.02, 3.9 + i * 0.92);
+    addBox(root, 1.35, 0.07, 0.56, mat.stucco, 0, 0.025, 3.9 + i * 0.92); // top = +0.06
   }
 
   // --- Swimming Pool & Patio Furniture ---
-  addBox(root, 3.1, 0.14, 4.1, mat.charcoal, 6.2, 0.0, 1.5);
-  const poolWater = addBox(root, 2.8, 0.15, 3.8, mat.poolWater, 6.2, 0.02, 1.5);
+  addBox(root, 3.1, 0.10, 4.1, mat.charcoal, 6.2, 0.02, 1.5);     // top = +0.07
+  const poolWater = addBox(root, 2.8, 0.08, 3.8, mat.poolWater, 6.2, 0.065, 1.5); // top = +0.105
   // Lounge chairs by pool
   for (const lz of [0.5, 2.3]) {
     addBox(root, 0.75, 0.22, 1.55, mat.stucco, 8.05, 0.16, lz, { cast: true });
@@ -334,10 +352,65 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
     root.add(canopy);
   }
 
-  // Ground floor interior flooring zones
-  addBox(root, 6.2, 0.08, 6.4, mat.oak, -1.7, 0.0, 0.0); // living + study + foyer
-  addBox(root, 3.4, 0.08, 3.4, mat.marble, 3.1, 0.0, 1.5); // dining
+  // Ground floor interior flooring zones — DISTINCT per architectural style!
+  const livingFloorMat =
+    style.id === 'obsidian-penthouse'
+      ? mat.tileDark
+      : style.id === 'coastal-santorini'
+      ? mat.marble
+      : mat.oak;
+  const diningFloorMat =
+    style.id === 'heritage-chettinad'
+      ? mat.oak
+      : style.id === 'obsidian-penthouse'
+      ? mat.tileDark
+      : mat.marble;
+  addBox(root, 6.2, 0.08, 6.4, livingFloorMat, -1.7, 0.0, 0.0); // living + study + foyer
+  addBox(root, 3.4, 0.08, 3.4, diningFloorMat, 3.1, 0.0, 1.5); // dining
   addBox(root, 3.4, 0.08, 3.0, mat.tileDark, 3.1, 0.0, -1.7); // kitchen
+
+  // Signature style-specific interior feature wall & decor accent inside Living Room!
+  if (style.id === 'coastal-santorini') {
+    // Crisp Santorini cobalt feature backing panel behind TV + sky-blue lounge rug border
+    addBox(root, 2.8, 2.35, 0.05, mat.violet, -3.2, 1.25, 3.06);
+    addBox(root, 2.35, 0.03, 1.85, mat.cyanGlow, -3.2, 0.045, 1.5);
+  } else if (style.id === 'heritage-chettinad') {
+    // Rich Chettinad teak wall slats + antique brass framing strips
+    for (let sx = -4.25; sx <= -2.15; sx += 0.35) {
+      addBox(root, 0.08, 2.35, 0.06, mat.cedar, sx, 1.25, 3.05);
+    }
+    addBox(root, 2.45, 0.04, 1.9, mat.orange, -3.2, 0.042, 1.5);
+    addBox(root, 0.06, 2.35, 0.06, mat.gold, -4.45, 1.25, 3.04);
+    addBox(root, 0.06, 2.35, 0.06, mat.gold, -1.95, 1.25, 3.04);
+  } else if (style.id === 'forest-scandi') {
+    // Nordic vertical warm oak acoustic slats along TV wall + cozy cream rug
+    for (let sx = -4.3; sx <= -2.0; sx += 0.22) {
+      addBox(root, 0.06, 2.32, 0.05, mat.oak, sx, 1.24, 3.06);
+    }
+    addBox(root, 2.5, 0.035, 1.95, mat.linen, -3.2, 0.044, 1.5);
+  } else if (style.id === 'emerald-courtyard') {
+    // Tropical emerald botanical wall panel + twin indoor corner palms
+    addBox(root, 2.9, 2.35, 0.05, mat.violet, -3.2, 1.25, 3.06);
+    for (const px of [-4.45, -1.85]) {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.32, 10), mat.orange);
+      pot.position.set(px, 0.19, 2.65);
+      root.add(pot);
+      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 8), mat.foliageLight);
+      leaf.position.set(px, 0.72, 2.65);
+      root.add(leaf);
+    }
+  } else if (style.id === 'obsidian-penthouse') {
+    // Moody penthouse obsidian TV wall + backlit champagne-gold LED frame bars
+    addBox(root, 3.1, 2.4, 0.06, mat.charcoal, -3.2, 1.26, 3.06);
+    addBox(root, 2.6, 0.045, 0.04, mat.gold, -3.2, 2.15, 3.02);
+    addBox(root, 2.6, 0.045, 0.04, mat.gold, -3.2, 0.56, 3.02);
+    addBox(root, 2.45, 0.03, 1.9, mat.charcoal, -3.2, 0.042, 1.5);
+  } else {
+    // Modern Villa warm walnut accent strip + contemporary art gallery trim
+    addBox(root, 2.7, 2.25, 0.04, mat.stuccoWarm, -3.2, 1.22, 3.06);
+    addBox(root, 0.18, 2.25, 0.06, mat.oak, -4.45, 1.22, 3.04);
+    addBox(root, 0.18, 2.25, 0.06, mat.oak, -1.95, 1.22, 3.04);
+  }
 
   // =========================================================================
   // GROUND FLOOR WALLS (y: 0 -> 2.75) with wide open doorways & panoramic glass
@@ -470,12 +543,14 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
   // --- GROUND FLOOR FURNITURE (toggled by Furnished / Empty button!) ---
   // Living Room: sofa, rug, coffee table, TV console, floor lamp
   addBox(groundFurnish, 2.2, 0.04, 1.7, mat.stuccoWarm, -3.2, 0.05, 1.5);
-  addBox(groundFurnish, 2.1, 0.42, 0.85, mat.violet, -3.25, 0.28, 0.6, { cast: true });
-  addBox(groundFurnish, 2.1, 0.55, 0.22, mat.violet, -3.25, 0.62, 0.28, { cast: true });
-  addBox(groundFurnish, 0.72, 0.42, 1.2, mat.violet, -4.02, 0.28, 1.45, { cast: true });
-  addBox(groundFurnish, 0.35, 0.3, 0.35, mat.orange, -2.55, 0.62, 0.65);
-  addBox(groundFurnish, 0.35, 0.3, 0.35, mat.orange, -3.85, 0.62, 0.65);
-  addBox(groundFurnish, 1.1, 0.28, 0.62, mat.oak, -3.15, 0.22, 1.55, { cast: true });
+  const sofaGrp = makeArrangeGroup('sofa', groundFurnish, -3.25, 0, 0.85);
+  addBox(sofaGrp, 2.1, 0.42, 0.85, mat.violet, 0, 0.28, -0.25, { cast: true });
+  addBox(sofaGrp, 2.1, 0.55, 0.22, mat.violet, 0, 0.62, -0.57, { cast: true });
+  addBox(sofaGrp, 0.72, 0.42, 1.2, mat.violet, -0.77, 0.28, 0.6, { cast: true });
+  addBox(sofaGrp, 0.35, 0.3, 0.35, mat.orange, 0.7, 0.62, -0.2);
+  addBox(sofaGrp, 0.35, 0.3, 0.35, mat.orange, -0.6, 0.62, -0.2);
+  const tableGrp = makeArrangeGroup('table', groundFurnish, -3.15, 0, 1.55);
+  addBox(tableGrp, 1.1, 0.28, 0.62, mat.oak, 0, 0.22, 0, { cast: true });
   // TV wall unit
   addBox(groundFurnish, 1.65, 0.38, 0.38, mat.charcoal, -3.2, 0.22, 2.86, { cast: true });
   addBox(groundFurnish, 1.42, 0.82, 0.07, mat.tvGlow, -3.2, 1.35, 3.04);
@@ -493,13 +568,14 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
   addBox(root, 0.34, 0.09, 0.34, mat.glowWarm, 0, 2.32, 2.25);
 
   // Dining Room: oak table & 4 chairs (pendant light stays fixed)
-  addBox(groundFurnish, 1.75, 0.09, 1.0, mat.oak, 3.15, 0.76, 1.75, { cast: true });
-  addBox(groundFurnish, 0.14, 0.74, 0.7, mat.charcoal, 2.55, 0.38, 1.75);
-  addBox(groundFurnish, 0.14, 0.74, 0.7, mat.charcoal, 3.75, 0.38, 1.75);
-  for (const cx of [2.75, 3.55]) {
-    for (const cz of [1.05, 2.45]) {
-      addBox(groundFurnish, 0.44, 0.08, 0.44, mat.violetSoft, cx, 0.46, cz);
-      addBox(groundFurnish, 0.44, 0.42, 0.08, mat.violetSoft, cx, 0.68, cz + (cz > 1.75 ? 0.18 : -0.18));
+  const diningGrp = makeArrangeGroup('dining', groundFurnish, 3.15, 0, 1.75);
+  addBox(diningGrp, 1.75, 0.09, 1.0, mat.oak, 0, 0.76, 0, { cast: true });
+  addBox(diningGrp, 0.14, 0.74, 0.7, mat.charcoal, -0.6, 0.38, 0);
+  addBox(diningGrp, 0.14, 0.74, 0.7, mat.charcoal, 0.6, 0.38, 0);
+  for (const cx of [-0.4, 0.4]) {
+    for (const cz of [-0.7, 0.7]) {
+      addBox(diningGrp, 0.44, 0.08, 0.44, mat.violetSoft, cx, 0.46, cz);
+      addBox(diningGrp, 0.44, 0.42, 0.08, mat.violetSoft, cx, 0.68, cz + (cz > 0 ? 0.18 : -0.18));
     }
   }
   const dCord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.7, 6), mat.charcoal);
@@ -530,9 +606,10 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
   }
 
   // Study / Guest Bedroom (Ground left-back — removable in Empty mode!)
-  addBox(groundFurnish, 1.3, 0.4, 1.95, mat.linen, -4.02, 0.22, -2.05, { cast: true });
-  addBox(groundFurnish, 1.32, 0.18, 1.0, mat.orange, -4.02, 0.44, -1.6);
-  addBox(groundFurnish, 1.32, 0.75, 0.14, mat.violet, -4.02, 0.62, -3.02);
+  const studyBedGrp = makeArrangeGroup('studyBed', groundFurnish, -4.02, 0, -2.05);
+  addBox(studyBedGrp, 1.3, 0.4, 1.95, mat.linen, 0, 0.22, 0, { cast: true });
+  addBox(studyBedGrp, 1.32, 0.18, 1.0, mat.orange, 0, 0.44, 0.45);
+  addBox(studyBedGrp, 1.32, 0.75, 0.14, mat.violet, 0, 0.62, -0.97);
   addBox(groundFurnish, 1.1, 0.08, 0.56, mat.oak, -2.35, 0.74, -2.75);
   addBox(groundFurnish, 0.46, 0.44, 0.46, mat.violetSoft, -2.35, 0.46, -2.25);
   addBox(groundFurnish, 0.22, 0.24, 0.22, mat.glowWarm, -2.65, 0.9, -2.75);
@@ -552,6 +629,23 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
   // =========================================================================
   // UPPER FLOOR (y = 2.75 -> 5.45) — put in upperGroup for Dollhouse Cutaway!
   // =========================================================================
+  // Master Bedroom headboard feature wall — UNIQUE per style!
+  if (style.id === 'obsidian-penthouse') {
+    addBox(upperGroup, 3.0, 2.2, 0.06, mat.charcoal, -3.55, UPPER_Y + 1.15, -3.06);
+    addBox(upperGroup, 2.6, 0.04, 0.05, mat.gold, -3.55, UPPER_Y + 1.95, -3.01);
+  } else if (style.id === 'heritage-chettinad') {
+    addBox(upperGroup, 2.8, 2.1, 0.06, mat.cedar, -3.55, UPPER_Y + 1.1, -3.06);
+    addBox(upperGroup, 2.4, 0.05, 0.05, mat.gold, -3.55, UPPER_Y + 1.85, -3.01);
+  } else if (style.id === 'coastal-santorini') {
+    addBox(upperGroup, 2.8, 2.1, 0.05, mat.violetSoft, -3.55, UPPER_Y + 1.1, -3.06);
+  } else if (style.id === 'emerald-courtyard') {
+    addBox(upperGroup, 2.8, 2.1, 0.05, mat.violet, -3.55, UPPER_Y + 1.1, -3.06);
+  } else if (style.id === 'forest-scandi') {
+    for (let sx = -4.6; sx <= -2.5; sx += 0.26) {
+      addBox(upperGroup, 0.06, 2.1, 0.05, mat.oak, sx, UPPER_Y + 1.1, -3.06);
+    }
+  }
+
   // Upper floor slab with REAL stairwell cutout (X: -1.1..1.1, Z: -2.2..0.85)
   addBox(upperGroup, 3.4, 0.16, 6.4, mat.oak, -3.1, UPPER_Y - 0.06, 0.0); // left wing
   addBox(upperGroup, 3.4, 0.16, 6.4, mat.oak, 3.1, UPPER_Y - 0.06, 0.0); // right wing
@@ -643,11 +737,12 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
 
   // --- UPPER FLOOR FURNITURE (toggled by Furnished / Empty button!) ---
   // Master Bedroom (left wing)
-  addBox(upperFurnish, 2.1, 0.42, 2.2, mat.linen, -3.55, UPPER_Y + 0.25, -1.35, { cast: true });
-  addBox(upperFurnish, 2.12, 0.18, 0.95, mat.violetSoft, -3.55, UPPER_Y + 0.48, -0.78);
-  addBox(upperFurnish, 2.14, 0.88, 0.16, mat.violet, -3.55, UPPER_Y + 0.65, -2.52);
-  addBox(upperFurnish, 0.65, 0.24, 0.34, mat.orange, -4.02, UPPER_Y + 0.56, -2.18);
-  addBox(upperFurnish, 0.65, 0.24, 0.34, mat.orange, -3.08, UPPER_Y + 0.56, -2.18);
+  const masterBedGrp = makeArrangeGroup('masterBed', upperFurnish, -3.55, UPPER_Y, -1.55);
+  addBox(masterBedGrp, 2.1, 0.42, 2.2, mat.linen, 0, 0.25, 0.2, { cast: true });
+  addBox(masterBedGrp, 2.12, 0.18, 0.95, mat.violetSoft, 0, 0.48, 0.77);
+  addBox(masterBedGrp, 2.14, 0.88, 0.16, mat.violet, 0, 0.65, -0.97);
+  addBox(masterBedGrp, 0.65, 0.24, 0.34, mat.orange, -0.47, 0.56, -0.63);
+  addBox(masterBedGrp, 0.65, 0.24, 0.34, mat.orange, 0.47, 0.56, -0.63);
   // Nightstands & lamps
   for (const nx of [-4.4, -2.7]) {
     addBox(upperFurnish, 0.42, 0.42, 0.42, mat.oak, nx, UPPER_Y + 0.22, -2.25);
@@ -1668,21 +1763,7 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
     fireflies = new THREE.Points(ffGeo, ffMat);
     root.add(fireflies);
 
-    // --- Visible Sun & Moon Sky Orbs ---
-    sunOrb = new THREE.Mesh(
-      new THREE.SphereGeometry(2.6, 18, 18),
-      new THREE.MeshBasicMaterial({ color: 0xffe08a })
-    );
-    sunOrb.position.set(16, 22, -26);
-    root.add(sunOrb);
-
-    moonOrb = new THREE.Mesh(
-      new THREE.SphereGeometry(1.9, 18, 18),
-      new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
-    );
-    moonOrb.position.set(-14, 21, -28);
-    moonOrb.visible = false;
-    root.add(moonOrb);
+    // --- Visible Sun & Moon Sky Orbs handled globally with photorealistic rigs ---
 
     // --- Modern City Transit Bus (Blue & White) cruising on far lane! ---
     const bus = new THREE.Group();
@@ -1957,25 +2038,8 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
   addCeilingFan(root, -3.15, 2.46, 1.45);
   addCeilingFan(upperGroup, -3.45, 5.2, -1.2);
 
-  // Soft floating architectural light orbs in the sky (animated 3D background ambiance)
+  // Keep empty group so legacy animation hooks remain harmless
   const orbGroup = new THREE.Group();
-  const orbDefs = isLowPower
-    ? [
-        [-8.5, 6.2, -5.5, 0.32, mat.glowOrange],
-        [9.2, 7.4, -4.2, 0.42, mat.violetSoft],
-      ]
-    : [
-        [-9.2, 6.8, -5.5, 0.36, mat.glowOrange],
-        [10.2, 7.8, -4.8, 0.48, mat.violetSoft],
-        [7.8, 5.4, 6.8, 0.26, mat.glowOrange],
-        [-7.5, 4.8, 5.6, 0.28, mat.stucco],
-        [1.5, 9.6, -7.2, 0.32, mat.glowOrange],
-      ];
-  orbDefs.forEach(([x, y, z, r, m]) => {
-    const o = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 14), m);
-    o.position.set(x, y, z);
-    orbGroup.add(o);
-  });
   root.add(orbGroup);
 
   // Warm Edison rooftop string light garland (looks magical at Sunset & Night!)
@@ -1988,32 +2052,9 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
     roofGroup.add(bulb);
   }
 
-  // Soft fluffy drifting 3D clouds overhead
+  // Soft realistic drifting clouds are mounted globally on the scene
   const cloudGroup = new THREE.Group();
-  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, depthWrite: false });
-  const cloudSpecs = [
-    [-16, 14.5, -14, 1.35],
-    [12, 16.2, -18, 1.6],
-    [-4, 17.8, -22, 1.15],
-    [22, 13.8, -8, 1.2],
-  ];
-  cloudSpecs.forEach(([cx, cy, cz, sc]) => {
-    const cg = new THREE.Group();
-    const parts = [
-      [0, 0, 0, 1.9],
-      [-1.55, -0.22, 0.2, 1.25],
-      [1.55, -0.18, -0.15, 1.35],
-      [0.45, 0.55, 0.1, 1.2],
-    ];
-    parts.forEach(([px, py, pz, rad]) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(rad * sc, 10, 8), cloudMat);
-      m.scale.set(1.25, 0.58, 0.85);
-      m.position.set(px * sc, py * sc, pz * sc);
-      cg.add(m);
-    });
-    cg.position.set(cx, cy, cz);
-    cloudGroup.add(cg);
-  });
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, depthWrite: false });
   root.add(cloudGroup);
 
   return {
@@ -2028,6 +2069,10 @@ function buildWalkableHouse(isLowPower, styleId = 'modern-villa', showStreetGate
     poolWater,
     poolTex: texMaps.poolCaustic,
     glassMat: mat.glass,
+    stuccoMat: mat.stucco,
+    fabricMat: mat.violet,
+    fabricSoftMat: mat.violetSoft,
+    arrangeItems,
     colliders,
     movingVehicles,
     walkingPeople,
@@ -2070,6 +2115,7 @@ const HouseScene3D = forwardRef(function HouseScene3D(
     lightingOverride = null,
     gateOpen = true,
     furnished = true,
+    wallPaintColor = null,
     onRequestExpand,
     onSpotArrive,
   },
@@ -2089,6 +2135,7 @@ const HouseScene3D = forwardRef(function HouseScene3D(
     lightingOverride,
     gateOpen,
     furnished,
+    wallPaintColor,
     onRequestExpand,
     onSpotArrive,
   });
@@ -2097,11 +2144,13 @@ const HouseScene3D = forwardRef(function HouseScene3D(
   const moveKeysRef = useRef({ forward: false, back: false, left: false, right: false, fast: false });
   const teleportRef = useRef(null);
   const canvasRef = useRef(null);
+  const arrangeRef = useRef(null);
+  const fabricRef = useRef({ hex: null });
   const [fallback, setFallback] = useState(() => !detectWebGL());
 
   useEffect(() => {
-    stateRef.current = { expanded, viewMode, cutaway, scrollProgress, isDark, mood, isRaining, lightingOverride, gateOpen, furnished, onRequestExpand, onSpotArrive };
-  }, [expanded, viewMode, cutaway, scrollProgress, isDark, mood, isRaining, lightingOverride, gateOpen, furnished, onRequestExpand, onSpotArrive]);
+    stateRef.current = { expanded, viewMode, cutaway, scrollProgress, isDark, mood, isRaining, lightingOverride, gateOpen, furnished, wallPaintColor, onRequestExpand, onSpotArrive };
+  }, [expanded, viewMode, cutaway, scrollProgress, isDark, mood, isRaining, lightingOverride, gateOpen, furnished, wallPaintColor, onRequestExpand, onSpotArrive]);
 
   useImperativeHandle(ref, () => ({
     teleportTo(spotId) {
@@ -2126,6 +2175,31 @@ const HouseScene3D = forwardRef(function HouseScene3D(
       } catch {
         return null;
       }
+    },
+    moveFurniture(id, dx, dz) {
+      const item = arrangeRef.current?.[id];
+      if (!item) return;
+      item.targetX = THREE.MathUtils.clamp(item.targetX + dx, item.baseX - 1.65, item.baseX + 1.65);
+      item.targetZ = THREE.MathUtils.clamp(item.targetZ + dz, item.baseZ - 1.65, item.baseZ + 1.65);
+    },
+    rotateFurniture(id, deltaRad) {
+      const item = arrangeRef.current?.[id];
+      if (!item) return;
+      item.targetRotY += deltaRad;
+    },
+    setFurnitureColor(hex) {
+      fabricRef.current.hex = hex || null;
+    },
+    resetFurniture() {
+      const map = arrangeRef.current;
+      if (map) {
+        Object.values(map).forEach((item) => {
+          item.targetX = item.baseX;
+          item.targetZ = item.baseZ;
+          item.targetRotY = 0;
+        });
+      }
+      fabricRef.current.hex = null;
     },
   }));
 
@@ -2185,15 +2259,17 @@ const HouseScene3D = forwardRef(function HouseScene3D(
     const skyDome = createSkyDome();
     scene.add(skyDome);
 
-    // Night sky dome (midnight navy gradient) + twinkling starfield
+    const celestialTex = createCelestialTextures();
+
+    // Night sky dome (midnight indigo gradient nested cleanly inside radius-62 base sky)
     const nightCanvas = document.createElement('canvas');
     nightCanvas.width = 4;
     nightCanvas.height = 128;
     const nctx = nightCanvas.getContext('2d');
     const ngrad = nctx.createLinearGradient(0, 0, 0, 128);
-    ngrad.addColorStop(0.0, '#040a18');
-    ngrad.addColorStop(0.55, '#0b1e38');
-    ngrad.addColorStop(1.0, '#132d52');
+    ngrad.addColorStop(0.0, '#020614');
+    ngrad.addColorStop(0.5, '#07152e');
+    ngrad.addColorStop(1.0, '#12284c');
     nctx.fillStyle = ngrad;
     nctx.fillRect(0, 0, 4, 128);
     const nightSkyMat = new THREE.MeshBasicMaterial({
@@ -2203,20 +2279,21 @@ const HouseScene3D = forwardRef(function HouseScene3D(
       transparent: true,
       opacity: 0,
     });
-    const nightSkyDome = new THREE.Mesh(new THREE.SphereGeometry(59, 16, 12), nightSkyMat);
+    const nightSkyDome = new THREE.Mesh(new THREE.SphereGeometry(58.5, 22, 14), nightSkyMat);
     scene.add(nightSkyDome);
 
-    // Rich 550-star multi-color twinkling starfield visible down to the horizon!
-    const starCount = 550;
+    // Rich 750-star multi-color twinkling starfield visible down to the horizon!
+    const starCount = 750;
     const starPos = new Float32Array(starCount * 3);
     const starColors = new Float32Array(starCount * 3);
     const starPalette = [
       new THREE.Color(0xffffff),
       new THREE.Color(0xbae6fd),
       new THREE.Color(0xfef3c7),
+      new THREE.Color(0xe0e7ff),
     ];
     for (let i = 0; i < starCount; i++) {
-      const r = 40 + Math.random() * 14;
+      const r = 42 + Math.random() * 14;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.random() * Math.PI * 0.49;
       starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
@@ -2231,7 +2308,7 @@ const HouseScene3D = forwardRef(function HouseScene3D(
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
     starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
     const starMat = new THREE.PointsMaterial({
-      size: 0.46,
+      size: 0.42,
       vertexColors: true,
       transparent: true,
       opacity: 0,
@@ -2240,30 +2317,127 @@ const HouseScene3D = forwardRef(function HouseScene3D(
     const stars = new THREE.Points(starGeo, starMat);
     scene.add(stars);
 
-    // Animated Shooting Star / Meteor streaking across the night sky behind the house
-    const meteorMat = new THREE.MeshBasicMaterial({
-      color: 0xfef9c3,
+    // Photorealistic tapered Shooting Star / Meteor streaking across the night sky
+    const meteorMat = new THREE.SpriteMaterial({
+      map: celestialTex.meteorTrail,
+      color: 0xffffff,
       transparent: true,
       opacity: 0,
+      blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    const meteor = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 0.14), meteorMat);
-    meteor.rotation.z = -0.32;
+    const meteor = new THREE.Sprite(meteorMat);
+    meteor.scale.set(6.2, 0.72, 1);
+    meteor.material.rotation = -0.34;
     scene.add(meteor);
 
-    // Soft glowing halo aura around the Moon at Night
-    const moonHaloMat = new THREE.MeshBasicMaterial({
-      color: 0xbfdbfe,
+    // --- Photorealistic Sun Rig (VISIBLE on Home, ALL pages & Explore 3D!) ---
+    const realSunRig = new THREE.Group();
+    const realSunMat = new THREE.MeshBasicMaterial({
+      map: celestialTex.sunDisk,
+      color: 0xfffdf5,
       transparent: true,
-      opacity: 0,
-      side: THREE.DoubleSide,
+      opacity: 1,
+      fog: false,
       depthWrite: false,
     });
-    const moonHalo = new THREE.Mesh(new THREE.RingGeometry(2.05, 4.1, 24), moonHaloMat);
-    moonHalo.position.set(-14, 21, -28);
-    scene.add(moonHalo);
+    const realSunCore = new THREE.Mesh(new THREE.SphereGeometry(1.95, 28, 28), realSunMat);
+    realSunRig.add(realSunCore);
 
-    // Helper for Sunset / Morning / Rain tinted sky domes
+    const realSunInnerMat = new THREE.SpriteMaterial({
+      map: celestialTex.sunGlow,
+      color: 0xffe6a3,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const realSunInner = new THREE.Sprite(realSunInnerMat);
+    realSunInner.scale.set(14.5, 14.5, 1);
+    realSunRig.add(realSunInner);
+
+    const realSunOuterMat = new THREE.SpriteMaterial({
+      map: celestialTex.sunGlow,
+      color: 0xffc66d,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const realSunOuter = new THREE.Sprite(realSunOuterMat);
+    realSunOuter.scale.set(28, 28, 1);
+    realSunRig.add(realSunOuter);
+
+    realSunRig.position.set(-12, 13.5, -28);
+    scene.add(realSunRig);
+
+    // --- Photorealistic Moon Rig (detailed maria & craters + soft Rayleigh halo!) ---
+    const realMoonRig = new THREE.Group();
+    const realMoonMat = new THREE.MeshStandardMaterial({
+      map: celestialTex.moonSurface,
+      color: 0xf1f5f9,
+      roughness: 0.92,
+      metalness: 0.0,
+      emissive: new THREE.Color(0xcbd5e1),
+      emissiveMap: celestialTex.moonSurface,
+      emissiveIntensity: 0.72,
+      transparent: true,
+      opacity: 0,
+      fog: false,
+    });
+    const realMoonCore = new THREE.Mesh(new THREE.SphereGeometry(2.05, 32, 24), realMoonMat);
+    realMoonCore.rotation.y = 0.65;
+    realMoonCore.rotation.z = 0.14;
+    realMoonRig.add(realMoonCore);
+
+    const moonHaloMat = new THREE.SpriteMaterial({
+      map: celestialTex.moonHalo,
+      color: 0xdbeafe,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    });
+    const moonHalo = new THREE.Sprite(moonHaloMat);
+    moonHalo.scale.set(15.5, 15.5, 1);
+    realMoonRig.add(moonHalo);
+
+    realMoonRig.position.set(-11, 13.2, -27);
+    scene.add(realMoonRig);
+
+    // --- Soft Layered Volumetric-Style Drifting Clouds (global across ALL pages!) ---
+    const realCloudGroup = new THREE.Group();
+    const realCloudSprites = [];
+    const realCloudDefs = [
+      [-18, 12.2, -24, 15.5, 6.8, 0.22, 0.78],
+      [-5, 14.6, -30, 18.0, 7.6, 0.18, 0.72],
+      [9, 13.4, -26, 16.5, 7.0, 0.25, 0.7],
+      [21, 11.8, -22, 14.5, 6.2, 0.2, 0.66],
+      [-26, 15.0, -28, 17.0, 7.2, 0.16, 0.68],
+      [3, 16.2, -34, 21.0, 8.6, 0.14, 0.62],
+      [15, 15.4, -32, 19.0, 8.0, 0.22, 0.64],
+    ];
+    realCloudDefs.forEach(([cx, cy, cz, sx, sy, speed, baseOp]) => {
+      const matC = new THREE.SpriteMaterial({
+        map: celestialTex.cloudPuff,
+        color: 0xffffff,
+        transparent: true,
+        opacity: baseOp,
+        depthWrite: false,
+        fog: false,
+      });
+      const sp = new THREE.Sprite(matC);
+      sp.position.set(cx, cy, cz);
+      sp.scale.set(sx, sy, 1);
+      realCloudGroup.add(sp);
+      realCloudSprites.push({ sprite: sp, mat: matC, speed, baseOp });
+    });
+    scene.add(realCloudGroup);
+
+    // Helper for Sunset / Morning / Rain tinted sky domes (nested inside radius-62 base sky!)
     const makeSkyTex = (top, mid, bot) => {
       const c = document.createElement('canvas');
       c.width = 4;
@@ -2277,31 +2451,31 @@ const HouseScene3D = forwardRef(function HouseScene3D(
       return new THREE.CanvasTexture(c);
     };
     const sunsetSkyMat = new THREE.MeshBasicMaterial({
-      map: makeSkyTex('#3b2a5a', '#c96f53', '#fbd38d'),
+      map: makeSkyTex('#2d1f4e', '#c2604c', '#fbc982'),
       side: THREE.BackSide,
       depthWrite: false,
       transparent: true,
       opacity: 0,
     });
-    scene.add(new THREE.Mesh(new THREE.SphereGeometry(58, 16, 12), sunsetSkyMat));
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(60, 22, 14), sunsetSkyMat));
 
     const morningSkyMat = new THREE.MeshBasicMaterial({
-      map: makeSkyTex('#7cb9e8', '#d7e9f7', '#ffe6c7'),
+      map: makeSkyTex('#5ea8df', '#cce4f7', '#ffe8ca'),
       side: THREE.BackSide,
       depthWrite: false,
       transparent: true,
       opacity: 0,
     });
-    scene.add(new THREE.Mesh(new THREE.SphereGeometry(57.5, 16, 12), morningSkyMat));
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(59.5, 22, 14), morningSkyMat));
 
     const rainSkyMat = new THREE.MeshBasicMaterial({
-      map: makeSkyTex('#334155', '#4f647a', '#7c90a4'),
+      map: makeSkyTex('#283648', '#475b70', '#708599'),
       side: THREE.BackSide,
       depthWrite: false,
       transparent: true,
       opacity: 0,
     });
-    scene.add(new THREE.Mesh(new THREE.SphereGeometry(57, 16, 12), rainSkyMat));
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(59, 22, 14), rainSkyMat));
 
     // Real 3D Falling Rain Particle System (activates smoothly in Rainy weather!)
     const rainCount = 650;
@@ -2398,6 +2572,10 @@ const HouseScene3D = forwardRef(function HouseScene3D(
       poolWater,
       poolTex,
       glassMat,
+      stuccoMat,
+      fabricMat,
+      fabricSoftMat,
+      arrangeItems,
       colliders,
       movingVehicles,
       walkingPeople,
@@ -2444,6 +2622,11 @@ const HouseScene3D = forwardRef(function HouseScene3D(
     const targetHemiGnd = new THREE.Color();
     const targetSunCol = new THREE.Color();
     const targetGlassCol = new THREE.Color();
+    const targetWallCol = new THREE.Color('#ffffff');
+    const targetFabricCol = new THREE.Color();
+    const baseFabricHex = fabricMat ? fabricMat.color.getHex() : 0x475569;
+    const baseFabricSoftHex = fabricSoftMat ? fabricSoftMat.color.getHex() : 0x64748b;
+    arrangeRef.current = arrangeItems;
     const targetPoolCol = new THREE.Color();
     let nightBlend = stateRef.current.mood === 'night' ? 1 : 0;
     let sunsetBlend = stateRef.current.mood === 'sunset' ? 1 : 0;
@@ -2608,10 +2791,61 @@ const HouseScene3D = forwardRef(function HouseScene3D(
       sunsetSkyMat.opacity = sunsetBlend;
       morningSkyMat.opacity = morningBlend;
       rainSkyMat.opacity = rainBlend;
-      const starFade = Math.max(nightBlend, sunsetBlend * 0.35);
-      starMat.opacity = starFade * (0.82 + Math.sin(elapsed * 2.4) * 0.16);
+      const starFade = Math.max(nightBlend, sunsetBlend * 0.42);
+      starMat.opacity = starFade * (0.85 + Math.sin(elapsed * 2.4) * 0.14);
       stars.rotation.y = elapsed * 0.008;
-      moonHaloMat.opacity = nightBlend * 0.24;
+
+      // Animate photorealistic Sun Rig (position, tint, corona breathing) across all moods
+      // Positioned cleanly in the visible sky horizon band above the villa on Home & ALL pages!
+      const sunTargetX = isSunset ? -15.0 : isMorning ? -7.5 : -11.5;
+      const sunTargetY = isSunset ? 7.2 : isMorning ? 8.8 : 10.6;
+      const sunTargetZ = isSunset ? -26.0 : -28.0;
+      realSunRig.position.x = THREE.MathUtils.lerp(realSunRig.position.x, sunTargetX, 0.05);
+      realSunRig.position.y = THREE.MathUtils.lerp(realSunRig.position.y, sunTargetY, 0.05);
+      realSunRig.position.z = THREE.MathUtils.lerp(realSunRig.position.z, sunTargetZ, 0.05);
+      const sunVis = Math.max(0, 1 - nightBlend * 1.15 - rainBlend * 0.85);
+      realSunRig.visible = sunVis > 0.02;
+      realSunMat.opacity = sunVis;
+      const coronaPulse = isReducedMotion ? 1 : 1 + Math.sin(elapsed * 1.2) * 0.04;
+      const sunSizeMult = isSunset ? 1.22 : isMorning ? 1.08 : 0.96;
+      realSunCore.scale.setScalar(sunSizeMult);
+      realSunInner.scale.set(13.5 * sunSizeMult * coronaPulse, 13.5 * sunSizeMult * coronaPulse, 1);
+      realSunOuter.scale.set(25 * sunSizeMult * coronaPulse, 25 * sunSizeMult * coronaPulse, 1);
+      realSunInnerMat.opacity = sunVis * (isSunset ? 0.96 : 0.88);
+      realSunOuterMat.opacity = sunVis * (isSunset ? 0.56 : 0.36);
+      realSunMat.color.setHex(isSunset ? 0xffc07a : isMorning ? 0xfff0cc : 0xffffff);
+      realSunInnerMat.color.setHex(isSunset ? 0xff7e38 : isMorning ? 0xffd18a : 0xffe9ad);
+      realSunOuterMat.color.setHex(isSunset ? 0xf97316 : isMorning ? 0xfbbf74 : 0xffd27a);
+
+      // Animate photorealistic Moon Rig (craters/maria sphere + soft Rayleigh halo!)
+      const moonVis = Math.max(nightBlend, sunsetBlend * 0.22);
+      realMoonRig.visible = moonVis > 0.02;
+      realMoonMat.opacity = moonVis;
+      realMoonCore.rotation.y += isReducedMotion ? 0 : 0.02 * dt;
+      moonHaloMat.opacity = moonVis * (0.68 + (isReducedMotion ? 0 : Math.sin(elapsed * 0.9) * 0.04));
+      realMoonRig.position.x = THREE.MathUtils.lerp(realMoonRig.position.x, isNight ? -11.0 : -4.5, 0.04);
+      realMoonRig.position.y = THREE.MathUtils.lerp(realMoonRig.position.y, isNight ? 10.4 : 13.0, 0.04);
+
+      // Animate soft volumetric-style drifting clouds tinted to match time & weather
+      const cloudTintHex = isSunset
+        ? 0xffcfb0
+        : isMorning
+        ? 0xfff0dc
+        : isRain
+        ? 0x64748b
+        : isNight
+        ? 0x334155
+        : 0xffffff;
+      const cloudMult = isNight ? 0.22 : isRain ? 0.85 : isSunset ? 0.88 : 0.82;
+      for (let i = 0; i < realCloudSprites.length; i++) {
+        const cl = realCloudSprites[i];
+        if (!isReducedMotion) {
+          cl.sprite.position.x += cl.speed * dt * (isRain ? 1.85 : 1.0);
+          if (cl.sprite.position.x > 34) cl.sprite.position.x = -34;
+        }
+        cl.mat.color.setHex(cloudTintHex);
+        cl.mat.opacity = THREE.MathUtils.lerp(cl.mat.opacity, cl.baseOp * cloudMult, 0.05);
+      }
       // Animated shooting star every ~6 seconds at Night!
       if (!isReducedMotion && nightBlend > 0.25) {
         const mCycle = elapsed % 6.2;
@@ -2678,6 +2912,25 @@ const HouseScene3D = forwardRef(function HouseScene3D(
       if (glassMat) {
         glassMat.color.lerp(targetGlassCol, 0.06);
         glassMat.opacity = THREE.MathUtils.lerp(glassMat.opacity, PRESET.glow > 0.3 ? 0.46 : 0.28, 0.06);
+      }
+      if (stuccoMat) {
+        targetWallCol.set(stateRef.current.wallPaintColor || '#ffffff');
+        stuccoMat.color.lerp(targetWallCol, 0.12);
+      }
+      if (arrangeItems) {
+        Object.values(arrangeItems).forEach((item) => {
+          item.group.position.x = THREE.MathUtils.lerp(item.group.position.x, item.targetX, 0.16);
+          item.group.position.z = THREE.MathUtils.lerp(item.group.position.z, item.targetZ, 0.16);
+          item.group.rotation.y = THREE.MathUtils.lerp(item.group.rotation.y, item.targetRotY, 0.16);
+        });
+      }
+      if (fabricMat) {
+        targetFabricCol.set(fabricRef.current.hex || baseFabricHex);
+        fabricMat.color.lerp(targetFabricCol, 0.12);
+      }
+      if (fabricSoftMat) {
+        targetFabricCol.set(fabricRef.current.hex || baseFabricSoftHex);
+        fabricSoftMat.color.lerp(targetFabricCol, 0.12);
       }
       if (poolWater?.material) {
         poolWater.material.emissive.lerp(targetPoolCol, 0.06);
@@ -2863,7 +3116,7 @@ const HouseScene3D = forwardRef(function HouseScene3D(
         orbGroup.children.forEach((orb, idx) => {
           orb.position.y += Math.sin(elapsed * 0.85 + idx * 1.6) * 0.0035;
         });
-        poolWater.position.y = 0.02 + Math.sin(elapsed * 1.8) * 0.006;
+        poolWater.position.y = 0.065 + Math.sin(elapsed * 1.8) * 0.004;
       }
       // Always animate realistic water caustic shimmer & gently drifting sky clouds
       if (!isReducedMotion) {
@@ -2889,12 +3142,12 @@ const HouseScene3D = forwardRef(function HouseScene3D(
         const isDesktop = container.clientWidth >= 1024;
         const sway = isReducedMotion ? 0 : Math.sin(elapsed * 0.22) * 0.2;
         const heroTheta = 0.58 + sway + heroOffset.pointerX * 0.14;
-        const heroPhi = THREE.MathUtils.clamp(1.14 - heroOffset.pointerY * 0.07 + scroll * 0.15, 0.72, 1.38);
-        const zoomWave = isReducedMotion ? 0 : Math.sin(elapsed * 0.3) * 2.0;
-        const heroDist = (isDesktop ? 17.5 : 21.5) - zoomWave;
+        const heroPhi = THREE.MathUtils.clamp(1.32 - heroOffset.pointerY * 0.06 + scroll * 0.1, 0.95, 1.44);
+        const zoomWave = isReducedMotion ? 0 : Math.sin(elapsed * 0.3) * 1.8;
+        const heroDist = (isDesktop ? 17.8 : 21.5) - zoomWave;
 
-        if (isDesktop) heroLookTarget.set(-2.35, 2.2, 0.2);
-        else heroLookTarget.set(0, 2.4, 0.2);
+        if (isDesktop) heroLookTarget.set(-2.35, 3.05, 0.2);
+        else heroLookTarget.set(0, 3.1, 0.2);
 
         heroDesiredPos.set(
           heroLookTarget.x + Math.sin(heroPhi) * Math.sin(heroTheta) * heroDist,
@@ -3001,6 +3254,7 @@ const HouseScene3D = forwardRef(function HouseScene3D(
         }
       });
       disposeTextures?.();
+      celestialTex.dispose();
       canvasRef.current = null;
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {

@@ -123,13 +123,13 @@ export default function ProfilePage() {
                 className="h-20 w-20 rounded-full object-cover ring-4 ring-white shadow-md"
               />
             ) : (
-              <div className="grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-[#0f2942] to-[#1d5b8c] text-2xl font-extrabold text-white ring-4 ring-white shadow-md">
+              <div className="prof-avatar grid h-20 w-20 place-items-center rounded-full text-2xl font-extrabold shadow-lg">
                 {initials}
               </div>
             )}
             <label
               title="Change photo"
-              className="absolute -bottom-1 -right-1 grid h-8 w-8 cursor-pointer place-items-center rounded-full border-2 border-white bg-sky-mid text-white shadow-md transition hover:bg-sky-deep"
+              className="prof-camera-btn absolute -bottom-1 -right-1 grid h-8 w-8 cursor-pointer place-items-center rounded-full shadow-md transition hover:scale-110"
             >
               <Camera size={14} />
               <input type="file" accept="image/*" hidden onChange={handleAvatarChange} />
@@ -159,7 +159,7 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={startEditing}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-[13.5px] font-bold text-slate-800 shadow-sm transition hover:bg-slate-50"
+            className="prof-edit-btn inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-[13.5px] font-bold transition"
           >
             <Pencil size={14} />
             Edit Profile
@@ -184,27 +184,27 @@ export default function ProfilePage() {
 
           {!editing ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/75 p-4">
-                <div className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-400">
+              <div className="prof-field-box rounded-2xl p-4">
+                <div className="prof-field-label flex items-center gap-1.5 text-[12px] font-semibold">
                   <User size={13} /> Full name
                 </div>
-                <div className="mt-1 text-[15px] font-bold text-slate-900">
+                <div className="prof-field-value mt-1 text-[15px] font-bold">
                   {user?.name || '—'}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/75 p-4">
-                <div className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-400">
+              <div className="prof-field-box rounded-2xl p-4">
+                <div className="prof-field-label flex items-center gap-1.5 text-[12px] font-semibold">
                   <Phone size={13} /> Phone number
                 </div>
-                <div className="mt-1 text-[15px] font-bold text-slate-900">
+                <div className="prof-field-value mt-1 text-[15px] font-bold">
                   {user?.phone || '—'}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/75 p-4 sm:col-span-2">
-                <div className="text-[12px] font-semibold text-slate-400">Short note</div>
-                <div className="mt-1 text-[14.5px] text-slate-700">
+              <div className="prof-field-box rounded-2xl p-4 sm:col-span-2">
+                <div className="prof-field-label text-[12px] font-semibold">Short note</div>
+                <div className="prof-field-note mt-1 text-[14.5px]">
                   {user?.bio || 'No note added.'}
                 </div>
               </div>

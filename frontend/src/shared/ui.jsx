@@ -183,11 +183,13 @@ export function Header() {
             <>
               <Link
                 to="/profile"
-                className="glass-btn inline-flex h-9 items-center gap-2 px-3.5 text-[13px] font-semibold"
+                title={user.name}
+                aria-label={`Profile: ${user.name}`}
+                className="nav-avatar-btn relative inline-grid h-9 w-9 shrink-0 place-items-center rounded-full text-[13.5px] font-extrabold uppercase tracking-wide transition hover:scale-105 active:scale-95"
               >
-                <span>{user.name.split(' ')[0]}</span>
+                <span>{String(user.name || 'U').trim().charAt(0).toUpperCase()}</span>
                 {unreadNotifications > 0 && (
-                  <span className="rounded-full bg-ember px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+                  <span className="absolute -right-1 -top-1 grid h-4 min-w-[16px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white/80">
                     {unreadNotifications}
                   </span>
                 )}

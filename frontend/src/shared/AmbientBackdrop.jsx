@@ -73,21 +73,21 @@ export default function AmbientBackdrop({ enableLive3D = true }) {
         style={{
           background: isDark
             ? mood === 'night'
-              ? 'linear-gradient(125deg, rgba(6, 15, 28, 0.76) 0%, rgba(11, 24, 42, 0.58) 52%, rgba(8, 17, 30, 0.7) 100%)'
+              ? 'linear-gradient(125deg, rgba(0, 0, 0, 0.72) 0%, rgba(4, 4, 6, 0.56) 52%, rgba(0, 0, 0, 0.68) 100%)'
               : mood === 'rain'
-              ? 'linear-gradient(125deg, rgba(16, 28, 42, 0.74) 0%, rgba(28, 42, 58, 0.56) 52%, rgba(16, 28, 42, 0.66) 100%)'
+              ? 'linear-gradient(125deg, rgba(6, 6, 8, 0.72) 0%, rgba(12, 12, 16, 0.54) 52%, rgba(6, 6, 8, 0.66) 100%)'
               : mood === 'sunset'
-              ? 'linear-gradient(125deg, rgba(38, 22, 46, 0.7) 0%, rgba(84, 42, 48, 0.48) 55%, rgba(28, 20, 38, 0.62) 100%)'
-              : 'linear-gradient(125deg, rgba(8, 20, 36, 0.72) 0%, rgba(14, 30, 50, 0.54) 52%, rgba(8, 18, 32, 0.66) 100%)'
+              ? 'linear-gradient(125deg, rgba(10, 6, 4, 0.66) 0%, rgba(16, 10, 8, 0.44) 55%, rgba(6, 5, 6, 0.58) 100%)'
+              : 'linear-gradient(125deg, rgba(0, 0, 0, 0.68) 0%, rgba(8, 8, 10, 0.48) 52%, rgba(0, 0, 0, 0.62) 100%)'
             : mood === 'night'
-            ? 'linear-gradient(125deg, rgba(6, 15, 28, 0.62) 0%, rgba(11, 24, 42, 0.46) 52%, rgba(8, 17, 30, 0.58) 100%)'
+            ? 'linear-gradient(125deg, rgba(6, 15, 28, 0.48) 0%, rgba(11, 24, 42, 0.32) 52%, rgba(8, 17, 30, 0.44) 100%)'
             : mood === 'rain'
-            ? 'linear-gradient(125deg, rgba(30, 44, 62, 0.56) 0%, rgba(51, 65, 85, 0.38) 52%, rgba(30, 41, 59, 0.48) 100%)'
+            ? 'linear-gradient(125deg, rgba(30, 44, 62, 0.46) 0%, rgba(51, 65, 85, 0.28) 52%, rgba(30, 41, 59, 0.38) 100%)'
             : mood === 'sunset'
-            ? 'linear-gradient(125deg, rgba(255, 237, 213, 0.56) 0%, rgba(254, 215, 170, 0.32) 52%, rgba(255, 247, 237, 0.2) 100%)'
+            ? 'linear-gradient(125deg, rgba(255, 237, 213, 0.42) 0%, rgba(254, 215, 170, 0.2) 52%, rgba(255, 247, 237, 0.12) 100%)'
             : mood === 'morning'
-            ? 'linear-gradient(125deg, rgba(255, 243, 224, 0.58) 0%, rgba(240, 249, 255, 0.34) 52%, rgba(255, 255, 255, 0.18) 100%)'
-            : 'linear-gradient(125deg, rgba(240, 249, 255, 0.54) 0%, rgba(244, 249, 255, 0.3) 52%, rgba(255, 255, 255, 0.16) 100%)',
+            ? 'linear-gradient(125deg, rgba(255, 243, 224, 0.42) 0%, rgba(240, 249, 255, 0.2) 52%, rgba(255, 255, 255, 0.1) 100%)'
+            : 'linear-gradient(125deg, rgba(240, 249, 255, 0.4) 0%, rgba(244, 249, 255, 0.18) 52%, rgba(255, 255, 255, 0.08) 100%)',
         }}
       />
     </div>

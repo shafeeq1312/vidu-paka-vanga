@@ -405,10 +405,15 @@ export async function getNearbyByCoordinates(req, res, next) {
       category,
       { radiusMeters: Math.min(15000, Math.max(1000, radiusKm * 1000)) }
     );
+    const filteredPlaces = (nearby.places || [])
+      .filter((p) => Number.isFinite(Number(p.distanceKm)) && Number(p.distanceKm) <= radiusKm)
+      .sort((a, b) => Number(a.distanceKm) - Number(b.distanceKm));
 
     return res.status(200).json({
       success: true,
       ...nearby,
+      radiusKm,
+      places: filteredPlaces,
     });
   } catch (error) {
     next(error);
@@ -551,11 +556,16 @@ export async function getPropertyNearbyPlaces(req, res, next) {
     const nearby = await findNearbyPlaces(prop, category, {
       radiusMeters: Math.min(15000, Math.max(1000, radiusKm * 1000)),
     });
+    const filteredPlaces = (nearby.places || [])
+      .filter((p) => Number.isFinite(Number(p.distanceKm)) && Number(p.distanceKm) <= radiusKm)
+      .sort((a, b) => Number(a.distanceKm) - Number(b.distanceKm));
 
     return res.status(200).json({
       success: true,
       propertyId: prop.id,
       ...nearby,
+      radiusKm,
+      places: filteredPlaces,
     });
   } catch (error) {
     next(error);
@@ -990,41 +1000,7 @@ export async function analyzeLocationMarketCost(req, res, next) {
       }
     }
 
-    // 2. Fallback to Cloudflare Llama 3.1 text analysis if configured & within quota
-    if (!aiInsights && env.cloudflareAccountId && env.cloudflareApiToken) {
-      try {
-        const cfResp = await fetch(
-          `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(
-            env.cloudflareAccountId
-          )}/ai/run/@cf/meta/llama-3.1-8b-instruct`,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${env.cloudflareApiToken}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              messages: [{ role: 'user', content: analysisPrompt }],
-              max_tokens: 280,
-            }),
-          }
-        );
-        if (cfResp.ok) {
-          const cfJson = await cfResp.json();
-          const rawText = cfJson?.result?.response || '';
-          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-          if (jsonMatch) {
-            const parsed = JSON.parse(jsonMatch[0]);
-            if (parsed?.demandOutlook && Array.isArray(parsed?.drivers)) {
-              aiInsights = parsed;
-              source = 'cloudflare-llama-3.1';
-            }
-          }
-        }
-      } catch {
-        // fall through cleanly to data-backed estimate
-      }
-    }
+    // (Cloudflare Workers AI is reserved exclusively for AI Interior Design image generation)
 
     if (!aiInsights) {
       aiInsights = {
@@ -1097,6 +1073,402 @@ export async function reverseGeocodeEndpoint(req, res, next) {
     return res.status(200).json({
       success: true,
       data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function predictPropertyFutureValue(req, res, next) {
+  try {
+    const {
+      name = 'Property',
+      location = 'Tamil Nadu',
+      district = 'Tamil Nadu',
+      listingType = 'sale',
+      priceLabel = '',
+      currentValue = 6500000,
+      areaSqft = 1500,
+      bedrooms = 3,
+      nearbySummary = '',
+    } = req.body || {};
+
+    const safeVal = Math.max(500000, Number(currentValue) || 6500000);
+    const safeSqft = Math.max(300, Number(areaSqft) || 1500);
+    const isRent = String(listingType).toLowerCase() === 'rent';
+
+    const prompt = `Predict realistic 5-year annual real estate appreciation for "${name}" in "${location}" (${district}, Tamil Nadu). Type: ${listingType}, Current price/rent: ${priceLabel || safeVal}, Area: ${safeSqft} sq.ft, Bedrooms: ${bedrooms} BHK. Nearby infrastructure: ${nearbySummary || 'Urban Tamil Nadu locality'}. Return ONLY valid JSON (no markdown) with exact keys: "conservativePct" (number 3-7), "expectedPct" (number 5-12), "highPct" (number 8-16), "outlook" (short 2-4 word label e.g. "Strong Steady Growth"), "drivers" (array of 3 concise sentences tailored to ${location}), "advice" (1 practical sentence for a ${isRent ? 'tenant or investor' : 'buyer or investor'}).`;
+
+    let aiResult = null;
+    let source = 'statistical-estimate';
+
+    // 1. Live Gemini API first (when GEMINI_API_KEY is configured)
+    if (env.geminiApiKey) {
+      try {
+        const gResp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+            env.geminiTextModel || 'gemini-2.0-flash'
+          )}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'x-goog-api-key': env.geminiApiKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { maxOutputTokens: 360, temperature: 0.35 },
+            }),
+          }
+        );
+        if (gResp.ok) {
+          const gJson = await gResp.json();
+          const rawText =
+            gJson?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+          const match = rawText.match(/\{[\s\S]*\}/);
+          if (match) {
+            const parsed = JSON.parse(match[0]);
+            if (Number.isFinite(Number(parsed.expectedPct))) {
+              aiResult = parsed;
+              source = 'gemini-ai';
+            }
+          }
+        }
+      } catch {
+        // fall through to Cloudflare AI or statistical estimate
+      }
+    }
+
+    // (Cloudflare Workers AI is reserved exclusively for AI Interior Design image generation)
+
+    const clamp = (n, min, max, fallback) => {
+      const v = Number(n);
+      return Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback;
+    };
+
+    const growthRates = {
+      conservative: Number(clamp(aiResult?.conservativePct, 3, 7, 4.8).toFixed(1)),
+      expected: Number(clamp(aiResult?.expectedPct, 5, 13, 7.8).toFixed(1)),
+      high: Number(clamp(aiResult?.highPct, 8, 17, 11.2).toFixed(1)),
+    };
+
+    return res.status(200).json({
+      success: true,
+      source,
+      growthRates,
+      outlook: aiResult?.outlook || 'Steady Regional Growth',
+      drivers:
+        Array.isArray(aiResult?.drivers) && aiResult.drivers.length > 0
+          ? aiResult.drivers.slice(0, 3)
+          : [
+              `Residential demand across ${district} continues to benefit from improving road and transit access.`,
+              `${bedrooms} BHK homes around ${safeSqft} sq.ft remain the most liquid resale segment.`,
+              nearbySummary
+                ? `Proximity to ${nearbySummary} supports long-term occupancy and capital appreciation.`
+                : 'Proximity to schools, hospitals, and daily markets supports steady rental and resale demand.',
+            ],
+      advice:
+        aiResult?.advice ||
+        `Compare recent rates in ${location} and inspect connectivity before finalizing your 5-year plan.`,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function aiRealEstateChat(req, res, next) {
+  try {
+    await ensureTamilNaduSeeded();
+    const message = String(req.body?.message || '').trim();
+    const history = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
+    const currentPropertyId = String(req.body?.propertyId || '').trim();
+    if (!message) {
+      return res.status(400).json({ success: false, message: 'Message is required.' });
+    }
+
+    const lower = message.toLowerCase();
+
+    // Load COMPLETE live MongoDB record for the currently open property (if any)
+    let activeProp = null;
+    if (currentPropertyId) {
+      activeProp = await PropertyMedia.findOne({ propertyId: currentPropertyId }).lean();
+    }
+
+    const totalSqft = activeProp
+      ? (() => {
+          const m = String(activeProp.areaSqft || '').replace(/,/g, '').match(/\d+/);
+          return m ? Math.max(400, Number(m[0])) : 1600;
+        })()
+      : 1600;
+    const propName = activeProp?.name || 'this property';
+    const propLoc = activeProp
+      ? [activeProp.area, activeProp.district].filter(Boolean).join(', ')
+      : '';
+    const isSaleActive = activeProp?.listingType === 'sale';
+    const salePriceInr = activeProp?.priceInLakhs ? activeProp.priceInLakhs * 100000 : null;
+    const ratePerSqft =
+      isSaleActive && salePriceInr && totalSqft > 0
+        ? Math.round(salePriceInr / totalSqft)
+        : null;
+
+    // Build accurate, complete property dossier for Gemini AI + instant factual answers
+    const activeDossier = activeProp
+      ? [
+          `Name: ${activeProp.name}`,
+          `Type: ${activeProp.listingType === 'rent' ? 'For Rent' : 'For Sale'}`,
+          `Price: ${activeProp.priceLabel}`,
+          ratePerSqft ? `Rate: ~₹${ratePerSqft.toLocaleString('en-IN')}/sq.ft` : null,
+          `Location: ${propLoc}, Tamil Nadu`,
+          `Built-up Area: ${activeProp.areaSqft || `${totalSqft} sq.ft`}`,
+          activeProp.bedrooms ? `Bedrooms: ${activeProp.bedrooms} BHK` : null,
+          activeProp.bathrooms ? `Bathrooms: ${activeProp.bathrooms}` : null,
+          activeProp.facing ? `Facing: ${activeProp.facing}` : null,
+          activeProp.furnishing ? `Furnishing: ${activeProp.furnishing}` : null,
+          activeProp.parking ? `Parking: ${activeProp.parking}` : null,
+          Array.isArray(activeProp.highlights) && activeProp.highlights.length > 0
+            ? `Highlights: ${activeProp.highlights.join(', ')}`
+            : null,
+          activeProp.description ? `Description: ${activeProp.description}` : null,
+        ]
+          .filter(Boolean)
+          .join(' | ')
+      : '';
+
+    // Exact Room-by-Room Square Feet & Dimensions helper for 3D Walkthrough
+    let roomDimsNote = '';
+    const asksRoomSize =
+      /\b(sq\.?\s*ft|square\s*feet|size|dimension|dimensions|measurement|area\s*of|how\s*big|floor\s*plan|room\s*size|room\s*sizes|length|width)\b/i.test(lower) &&
+      !/\b(per\s*sq|price\s*per|rate\s*per|cost\s*per)\b/i.test(lower);
+    if (asksRoomSize) {
+      const scale = totalSqft / 1600;
+      const fmt = (ftW, ftL) => {
+        const w = Math.max(6, Math.round(ftW * Math.sqrt(scale)));
+        const l = Math.max(6, Math.round(ftL * Math.sqrt(scale)));
+        return `${w} × ${l} ft (~${w * l} sq.ft)`;
+      };
+      const rooms = {
+        living: `Living Room: ${fmt(16, 12)}`,
+        dining: `Dining Area: ${fmt(11, 10)}`,
+        kitchen: `Kitchen: ${fmt(11, 9)}`,
+        study: `Study / Guest Room: ${fmt(11, 10)}`,
+        foyer: `Foyer & Entry: ${fmt(8, 7)}`,
+        master: `Master Bedroom: ${fmt(14, 12)}`,
+        bedroom2: `Bedroom 2: ${fmt(12, 11)}`,
+        bathroom: `Spa Bathroom: ${fmt(8, 6)}`,
+        balcony: `Balcony: ${fmt(14, 5)}`,
+        rooftop: `Rooftop Terrace: ${fmt(28, 18)}`,
+        pool: `Pool & Deck: ${fmt(16, 12)}`,
+      };
+      const hitKey = Object.keys(rooms).find((k) => lower.includes(k) || (k === 'master' && lower.includes('master bed')) || (k === 'bathroom' && lower.includes('bath')) || (k === 'rooftop' && lower.includes('terrace')));
+      if (hitKey) {
+        roomDimsNote = `For ${propName} (~${totalSqft} sq.ft total), estimated ${rooms[hitKey]}.`;
+      } else {
+        roomDimsNote = `Estimated 3D room sizes for ${propName} (~${totalSqft} sq.ft total):\n• ${rooms.living}\n• ${rooms.dining}\n• ${rooms.kitchen}\n• ${rooms.master}\n• ${rooms.bedroom2}\n• ${rooms.study}\n• ${rooms.bathroom}\n• ${rooms.balcony}\n• ${rooms.foyer}`;
+      }
+    }
+
+    // Direct accurate factual answers for ANY specific question about the open house
+    let directAnswer = '';
+    if (activeProp) {
+      if (/\b(price|cost|rate|budget|how much|rent|deposit|per sq)\b/i.test(lower) && !asksRoomSize && !/\bemi\b/i.test(lower)) {
+        directAnswer = `${activeProp.name} is listed ${activeProp.listingType === 'rent' ? 'for rent' : 'for sale'} at ${activeProp.priceLabel}${ratePerSqft ? ` (~₹${ratePerSqft.toLocaleString('en-IN')} / sq.ft for ${activeProp.areaSqft})` : ''}.${activeProp.listingType === 'rent' ? ' Standard rental deposits are typically 4–6 months rent.' : ''}`;
+      } else if (/\b(bed|bath|bhk|bedroom|bathroom|washroom|toilet)\b/i.test(lower) && !asksRoomSize) {
+        directAnswer = `${activeProp.name} offers ${activeProp.bedrooms || 3} Bedrooms (${activeProp.bedrooms || 3} BHK) and ${activeProp.bathrooms || 2} Bathrooms across ${activeProp.areaSqft || `${totalSqft} sq.ft`}.`;
+      } else if (/\b(facing|vastu|direction|east|west|north|south)\b/i.test(lower)) {
+        directAnswer = `${activeProp.name} is ${activeProp.facing || 'East-facing'}. It is designed for strong natural daylight and cross-ventilation.`;
+      } else if (/\b(parking|car|bike|garage)\b/i.test(lower)) {
+        directAnswer = `Parking for ${activeProp.name}: ${activeProp.parking || 'Covered car & bike parking available inside the compound gate.'}`;
+      } else if (/\b(furnish|furniture|empty|semi|fully)\b/i.test(lower)) {
+        directAnswer = `${activeProp.name} is currently ${activeProp.furnishing || 'Semi-Furnished'}. Inside the 3D Walkthrough, you can toggle Furnished / Empty and use Arrange to move, rotate, or recolor furniture live!`;
+      } else if (/\b(highlight|feature|amenity|amenities|detail|details|about|overview|tell me)\b/i.test(lower)) {
+        const hl = Array.isArray(activeProp.highlights) && activeProp.highlights.length > 0 ? activeProp.highlights.join(', ') : '3D Walkthrough, 360° Room Tour, Live Map & Nearby Places';
+        directAnswer = `${activeProp.name} (${propLoc}) — ${activeProp.priceLabel}, ${activeProp.bedrooms || 3} BHK, ${activeProp.bathrooms || 2} Bath, ${activeProp.areaSqft}. Key highlights: ${hl}.${activeProp.description ? ` ${activeProp.description}` : ''}`;
+      } else if (/\b(where|location|address|district|area|place)\b/i.test(lower)) {
+        directAnswer = `${activeProp.name} is located in ${propLoc}, Tamil Nadu. Open the Map & Nearby Places tab to view exact pins, walking/driving ETAs, and radius filtering (1k / 3k / 5k / 10k).`;
+      } else if (/\b(visit|book|enquir|contact|owner|call|schedule)\b/i.test(lower)) {
+        directAnswer = `To contact the owner or book a visit for ${activeProp.name}, click "Send Enquiry / Book Visit" at the top of the property page — you can choose your preferred date & time slot!`;
+      } else if (/\b(nearby|school|hospital|bus|rail|metro|bank|shop|restaurant|park|fuel)\b/i.test(lower) && Number.isFinite(activeProp.latitude) && Number.isFinite(activeProp.longitude)) {
+        const cat = /school|college/i.test(lower) ? 'school' : /hospital|clinic/i.test(lower) ? 'hospital' : /rail|train|metro/i.test(lower) ? 'railway_station' : /bank|atm/i.test(lower) ? 'bank' : /shop|mall|market/i.test(lower) ? 'supermarket' : /food|restaurant|cafe/i.test(lower) ? 'restaurant' : /park/i.test(lower) ? 'park' : /fuel|petrol/i.test(lower) ? 'fuel' : 'bus_stop';
+        const nearRes = await findNearbyPlaces(
+          { latitude: activeProp.latitude, longitude: activeProp.longitude, location: propLoc },
+          cat,
+          { radiusMeters: 5000, skipOverpass: true }
+        );
+        const top = (nearRes?.places || []).slice(0, 3);
+        if (top.length > 0) {
+          directAnswer = `Nearest ${nearRes.categoryLabel || cat} around ${activeProp.name}:\n${top.map((p) => `• ${p.name} (~${p.distanceKm} km)`).join('\n')}`;
+        }
+      } else if (/\b(future|appreciation|growth|value|invest|5 year)\b/i.test(lower)) {
+        directAnswer = isSaleActive && salePriceInr
+          ? `At a steady 7.8% annual growth rate, ${activeProp.name} (currently ${activeProp.priceLabel}) could reach ~₹${((salePriceInr * Math.pow(1.078, 5)) / 100000).toFixed(1)} Lakhs in 5 years. Open the Future Value tab on this property to explore Conservative, Expected & High Growth scenarios!`
+          : `For rental homes, focus on commute distance, water supply & nearby schools. Future Value forecasts are available on For Sale properties.`;
+      }
+    }
+
+    // Parse district, rent/sale intent, bedrooms & budget directly from natural language
+    const matchedDistrict = TAMIL_NADU_DISTRICTS.find((d) =>
+      lower.includes(d.name.toLowerCase())
+    )?.name;
+    const intent = /\b(rent|rental|lease|to let|to-let|\/mo|monthly)\b/i.test(lower)
+      ? 'rent'
+      : /\b(buy|sale|purchase|invest|emi|lakh|lakhs|cr|crore)\b/i.test(lower)
+      ? 'sale'
+      : null;
+    const bhkMatch = lower.match(/\b([1-5])\s*bhk\b/);
+    const wantedBhk = bhkMatch ? Number(bhkMatch[1]) : null;
+
+    // Extract budget if mentioned (e.g. "under 60 lakhs", "below 20000", "under 1.2 cr")
+    let maxLakhs = null;
+    let maxRent = null;
+    const crMatch = lower.match(/(?:under|below|max|within|upto|up to)?\s*([\d.]+)\s*(?:cr|crore)/);
+    const lakhMatch = lower.match(/(?:under|below|max|within|upto|up to)?\s*([\d.]+)\s*(?:l|lac|lakh|lakhs)/);
+    const rentMatch = lower.match(/(?:under|below|max|within|upto|up to)\s*(?:rs\.?|₹)?\s*([\d,]{4,6})/);
+    if (crMatch) maxLakhs = parseFloat(crMatch[1]) * 100;
+    else if (lakhMatch) maxLakhs = parseFloat(lakhMatch[1]);
+    if (rentMatch && (intent === 'rent' || Number(rentMatch[1].replace(/,/g, '')) <= 100000)) {
+      maxRent = Number(rentMatch[1].replace(/,/g, ''));
+    }
+
+    // Search real MongoDB Tamil Nadu listings when query looks like a house search
+    const looksLikeSearch = Boolean(
+      matchedDistrict ||
+        intent ||
+        wantedBhk ||
+        maxLakhs ||
+        maxRent ||
+        /\b(house|home|villa|flat|apartment|property|properties|room|find|show|suggest|search)\b/i.test(lower)
+    );
+
+    let matchedProperties = [];
+    if (looksLikeSearch) {
+      const filter = {};
+      if (matchedDistrict) filter.district = new RegExp(`^${matchedDistrict}$`, 'i');
+      if (intent) filter.listingType = intent;
+      if (wantedBhk) filter.bedrooms = wantedBhk;
+      if (intent === 'sale' && maxLakhs) filter.priceInLakhs = { $lte: maxLakhs };
+      if (intent === 'rent' && maxRent) filter.rentMonthly = { $lte: maxRent };
+
+      let docs = await PropertyMedia.find(filter).limit(4).lean();
+      if (docs.length === 0 && matchedDistrict) {
+        const relaxed = { district: new RegExp(`^${matchedDistrict}$`, 'i') };
+        if (intent) relaxed.listingType = intent;
+        docs = await PropertyMedia.find(relaxed).limit(4).lean();
+      }
+      matchedProperties = docs.map((d) => ({
+        id: d.propertyId || String(d._id),
+        name: d.name,
+        district: d.district,
+        location: d.area ? `${d.area}, ${d.district}` : d.district,
+        listingType: d.listingType,
+        priceLabel: d.priceLabel,
+        bedrooms: d.bedrooms,
+        areaSqft: d.areaSqft,
+        photo: d.photos?.[0] || '',
+      }));
+    }
+
+    // Quick exact EMI calculation helper (uses mentioned amount OR currently open property price!)
+    let emiCalcNote = '';
+    if (/\bemi\b/i.test(lower)) {
+      const pLakhs =
+        maxLakhs ||
+        (crMatch ? parseFloat(crMatch[1]) * 100 : null) ||
+        (lakhMatch ? parseFloat(lakhMatch[1]) : null) ||
+        (activeProp?.listingType === 'sale' && activeProp?.priceInLakhs ? activeProp.priceInLakhs : null);
+      if (pLakhs) {
+        const principal = pLakhs * 100000 * 0.8; // 80% loan (20% down payment)
+        const r = 8.6 / 12 / 100;
+        const n = 240;
+        const emi = Math.round((principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+        emiCalcNote = `For ${activeProp && !maxLakhs && !crMatch && !lakhMatch ? activeProp.name : `a ₹${pLakhs}L property`} (₹${pLakhs}L, 20% down payment, 8.6% interest, 20 years), estimated EMI is ₹${emi.toLocaleString('en-IN')}/month.`;
+      }
+    }
+
+    const propsSummary = matchedProperties
+      .map((p) => `${p.name} (${p.listingType}, ${p.priceLabel}, ${p.bedrooms} BHK, ${p.location})`)
+      .join('; ');
+
+    const systemPrompt = `You are NestView AI, an accurate, helpful Tamil Nadu real-estate assistant inside the NestView 3D smart property app. IMPORTANT: Reply ONLY in English if the user writes in English; reply in Tamil only if the user writes in Tamil; reply in Hindi only if the user writes in Hindi. Answer ANY question about the house accurately using ONLY the exact property data provided below. Keep replies clear and concise (2-4 sentences). ${
+      activeDossier ? `CURRENTLY OPEN HOUSE: ${activeDossier}.` : ''
+    } ${
+      directAnswer ? `Verified fact: ${directAnswer}` : ''
+    } ${
+      roomDimsNote ? `Room size reference: ${roomDimsNote}` : ''
+    } ${
+      emiCalcNote ? `Exact EMI helper: ${emiCalcNote}` : ''
+    } ${
+      propsSummary
+        ? `Matching live listings found right now (clickable cards are ALREADY displayed below your message): ${propsSummary}.`
+        : ''
+    }`;
+
+    let reply = '';
+    let source = 'smart-assistant';
+
+    // 1. Live Google Gemini API (Cloudflare is reserved strictly for Interior Design image generation)
+    if (env.geminiApiKey) {
+      try {
+        const gHistory = history
+          .filter((h) => h?.role && h?.content)
+          .map((h) => `${h.role === 'assistant' ? 'Assistant' : 'User'}: ${String(h.content).slice(0, 400)}`)
+          .join('\n');
+        const gPrompt = `${systemPrompt}${gHistory ? `\n\nRecent chat:\n${gHistory}` : ''}\n\nUser: ${message}`;
+        const gResp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+            env.geminiTextModel || 'gemini-2.0-flash'
+          )}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'x-goog-api-key': env.geminiApiKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: gPrompt }] }],
+              generationConfig: { maxOutputTokens: 320, temperature: 0.45 },
+            }),
+          }
+        );
+        if (gResp.ok) {
+          const gJson = await gResp.json();
+          const text =
+            gJson?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim() || '';
+          if (text) {
+            reply = text;
+            source = 'gemini-ai';
+          }
+        }
+      } catch {
+        // fall through to smart fallback
+      }
+    }
+
+    // 2. Clean accurate local fallback (handles ANY open house question!)
+    if (!reply) {
+      if (roomDimsNote) {
+        reply = `${roomDimsNote}\n\n(Estimated proportionally from the listing's total built-up area to guide your 3D Walkthrough & Furniture Arrange.)`;
+      } else if (directAnswer) {
+        reply = directAnswer;
+      } else if (emiCalcNote) {
+        reply = `${emiCalcNote} Open the EMI Calculator tab to customize down payment, interest rate, and tenure.`;
+      } else if (matchedProperties.length > 0) {
+        reply = `I found ${matchedProperties.length} matching ${intent === 'rent' ? 'rental' : intent === 'sale' ? 'for-sale' : ''} home${matchedProperties.length > 1 ? 's' : ''}${matchedDistrict ? ` in ${matchedDistrict}` : ''}. Click any card below to open its 3D Walkthrough, 360° Tour, and Map details!`;
+      } else {
+        reply =
+          'Ask me anything about the open house (price, facing, parking, bedrooms, room sizes, EMI, 5-year future value, nearby schools/hospitals) or search homes across all 38 Tamil Nadu districts!';
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      source,
+      reply,
+      properties: matchedProperties,
+      suggestedSearch: {
+        district: matchedDistrict || null,
+        listingType: intent || null,
+        bedrooms: wantedBhk || null,
+      },
     });
   } catch (error) {
     next(error);

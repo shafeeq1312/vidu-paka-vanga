@@ -84,18 +84,22 @@ export default function NotificationsPanel() {
       {loading ? (
         <Loading label="Loading notifications" />
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-8 text-center text-[14.5px] text-slate-500">
-          No updates yet. Listing reviews and account messages appear here.
+        <div className="prof-empty-box flex flex-col items-center justify-center gap-2 rounded-2xl p-8 text-center">
+          <span className="prof-empty-icon grid h-11 w-11 place-items-center rounded-full">
+            <Bell size={18} />
+          </span>
+          <p className="prof-empty-title text-[14px] font-bold">No updates yet</p>
+          <p className="prof-empty-sub max-w-[260px] text-[13px]">
+            Listing reviews, enquiry replies, and account alerts appear here.
+          </p>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
           {items.map((note) => (
             <div
               key={note._id}
-              className={`rounded-2xl border p-4 transition ${
-                note.isRead
-                  ? 'border-slate-100 bg-slate-50/70'
-                  : 'border-sky-200 bg-sky-soft/65'
+              className={`prof-field-box rounded-2xl p-4 transition ${
+                note.isRead ? '' : 'is-unread'
               }`}
             >
               <div className="flex items-start justify-between gap-3">

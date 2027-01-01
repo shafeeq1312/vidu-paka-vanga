@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './shared/AuthContext';
 import { ThemeProvider } from './shared/ThemeContext';
 import { WeatherProvider } from './shared/WeatherContext';
 import WeatherControlPill from './shared/WeatherControlPill';
+import NestViewChatbot from './shared/NestViewChatbot';
 import { Footer, Header, ProtectedRoute } from './shared/ui';
 import AmbientBackdrop from './shared/AmbientBackdrop';
 
@@ -227,6 +228,7 @@ function AppContent() {
       </main>
       <Footer />
       <WeatherControlPill />
+      <NestViewChatbot />
     </div>
   );
 }

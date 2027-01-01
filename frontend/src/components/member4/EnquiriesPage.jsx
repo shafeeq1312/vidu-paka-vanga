@@ -363,11 +363,7 @@ function PostVisitFeedbackForm({ item, onSubmitFeedback, submitting }) {
 function ReceivedEnquiryCard({ item, onUpdateStatus, updatingId, onViewPropertyInExplore }) {
   const [selectedStatus, setSelectedStatus] = useState(item.status);
   const [responseNote, setResponseNote] = useState(item.ownerResponse || "");
-
-  useEffect(() => {
-    setSelectedStatus(item.status);
-    setResponseNote(item.ownerResponse || "");
-  }, [item.status, item.ownerResponse]);
+  const [justSaved, setJustSaved] = useState(false);
 
   useEffect(() => {
     setSelectedStatus(item.status);
@@ -376,73 +372,117 @@ function ReceivedEnquiryCard({ item, onUpdateStatus, updatingId, onViewPropertyI
 
   const busy = updatingId === item._id;
   const hasVisit = Boolean(item.visitDate || item.visitTime);
+  const isDirty =
+    selectedStatus !== item.status || (responseNote || "") !== (item.ownerResponse || "");
+
+  const handleSave = async (payload) => {
+    await onUpdateStatus(item._id, payload);
+    setJustSaved(true);
+    setTimeout(() => setJustSaved(false), 2600);
+  };
+
+  const statusTone =
+    item.status === "Rejected"
+      ? "rejected"
+      : ["Accepted", "Visit Scheduled"].includes(item.status)
+      ? "accepted"
+      : item.status === "Completed"
+      ? "completed"
+      : item.status === "Responded"
+      ? "responded"
+      : "pending";
+
+  const statusLabel =
+    item.status === "Rejected" && hasVisit ? "Visit Rejected" : item.status;
+
+  const initial = String(item.name || "U").trim().charAt(0).toUpperCase();
+  const createdLabel = new Date(item.createdAt).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 
   return (
-    <article className="enquiry-item-card">
-      <div className="enquiry-card-head">
-        <div>
-          <h3 className="enquiry-card-title" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <span>{item.propertyName}</span>
+    <article className={`enq-card enq-card--${statusTone}`}>
+      {/* Header: Property Title + View House + Single Clean Status Badge */}
+      <div className="enq-card-header">
+        <div className="enq-card-title-wrap">
+          <div className="enq-card-title-row">
+            <h3 className="enq-card-title">{item.propertyName}</h3>
             {item.propertyId && onViewPropertyInExplore && (
               <button
                 type="button"
-                className="btn btn-soft btn-sm"
-                style={{ padding: "3px 10px", fontSize: "0.72rem" }}
+                className="enq-view-btn"
                 onClick={() => onViewPropertyInExplore(item.propertyId)}
               >
-                <MapPin size={12} /> View House ↗
+                <MapPin size={12} />
+                View House ↗
               </button>
             )}
-          </h3>
-          <div className="enquiry-card-meta">
-            <span>
-              <User size={14} style={{ verticalAlign: -2, marginRight: 4 }} />
-              {item.name}
-            </span>
-            <span>
-              <Mail size={14} style={{ verticalAlign: -2, marginRight: 4 }} />
-              {item.email}
-            </span>
-            <span>
-              <Phone size={14} style={{ verticalAlign: -2, marginRight: 4 }} />
-              {item.phone}
-            </span>
+          </div>
+          <div className="enq-card-subrow">
+            <span className="enq-chip">{item.enquiryType}</span>
+            <span className="enq-date">{createdLabel}</span>
           </div>
         </div>
-        <StatusBadge status={item.status} />
-      </div>
 
-      <div className="tag-row" style={{ marginBottom: 10 }}>
-        <span className="tag-pill">{item.enquiryType}</span>
-        <span className="tag-pill">
-          {new Date(item.createdAt).toLocaleDateString(undefined, {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
+        <span className={`enq-status-pill enq-status-pill--${statusTone}`}>
+          <span className="enq-status-dot" />
+          {statusLabel}
         </span>
       </div>
 
+      {/* Inline Contact Strip (avatar + name, email, phone side-by-side) */}
+      <div className="enq-contact-strip">
+        <div className="enq-contact-person">
+          <span className="enq-avatar">{initial}</span>
+          <span className="enq-contact-name">{item.name}</span>
+        </div>
+        {item.email && (
+          <a href={`mailto:${item.email}`} className="enq-contact-item">
+            <Mail size={13} />
+            <span>{item.email}</span>
+          </a>
+        )}
+        {item.phone && (
+          <a href={`tel:${String(item.phone).replace(/\s+/g, "")}`} className="enq-contact-item">
+            <Phone size={13} />
+            <span>{item.phone}</span>
+          </a>
+        )}
+      </div>
+
+      {/* Requested Visit Banner (if applicable) */}
       {hasVisit && (
-        <div className="enquiry-visit-chip">
+        <div className="enq-visit-banner">
           <Calendar size={14} />
-          Requested Visit: {item.visitDate || "Flexible date"}
-          {item.visitTime ? ` · ${item.visitTime}` : ""}
+          <span>
+            Requested Visit: <strong>{item.visitDate || "Flexible date"}</strong>
+            {item.visitTime ? ` · ${item.visitTime}` : ""}
+          </span>
         </div>
       )}
 
-      <div className="enquiry-message-box">{item.message}</div>
+      {/* Customer Message Quote */}
+      <div className="enq-message">{item.message}</div>
+
+      {/* Saved Owner Reply (if any) */}
+      {item.ownerResponse && (
+        <div className="enq-owner-reply">
+          <span className="enq-owner-reply-label">Your Reply</span>
+          <p>{item.ownerResponse}</p>
+        </div>
+      )}
 
       <FeedbackIntelligenceSummary feedback={item.postVisitFeedback} />
 
-      <div className="owner-actions-panel">
-        <div className="form-grid-2">
-          <div>
-            <label className="field-label" style={{ marginBottom: 6 }}>
-              Update Status
-            </label>
+      {/* Clean Compact Status & Reply Controls */}
+      <div className="enq-actions-panel">
+        <div className="enq-actions-fields">
+          <div className="enq-field">
+            <label className="enq-field-label">Update Status</label>
             <select
-              className="select"
+              className="select enq-control"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
             >
@@ -453,13 +493,11 @@ function ReceivedEnquiryCard({ item, onUpdateStatus, updatingId, onViewPropertyI
               ))}
             </select>
           </div>
-          <div>
-            <label className="field-label" style={{ marginBottom: 6 }}>
-              Reply Note (Optional)
-            </label>
+          <div className="enq-field">
+            <label className="enq-field-label">Reply Note (Optional)</label>
             <input
               type="text"
-              className="input"
+              className="input enq-control"
               placeholder="e.g., Visit confirmed! See you at the lobby."
               value={responseNote}
               onChange={(e) => setResponseNote(e.target.value)}
@@ -467,135 +505,86 @@ function ReceivedEnquiryCard({ item, onUpdateStatus, updatingId, onViewPropertyI
           </div>
         </div>
 
-        <div className="btn-row">
-          {hasVisit && ["Pending", "Responded"].includes(item.status) && (
-            <>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={busy}
-                onClick={() =>
-                  onUpdateStatus(item._id, {
-                    status: "Visit Scheduled",
-                    ownerResponse:
-                      responseNote || "Your property visit has been confirmed.",
-                  })
-                }
-              >
-                <Check size={15} />
-                Accept Visit
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger btn-sm"
-                disabled={busy}
-                onClick={() =>
-                  onUpdateStatus(item._id, {
-                    status: "Rejected",
-                    ownerResponse:
-                      responseNote || "Sorry, this time slot is not available.",
-                  })
-                }
-              >
-                <X size={15} />
-                Reject Visit
-              </button>
-            </>
-          )}
+        <div className="enq-actions-bar">
+          <div className="enq-quick-actions">
+            {hasVisit && ["Pending", "Responded"].includes(item.status) && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={busy}
+                  onClick={() =>
+                    handleSave({
+                      status: "Visit Scheduled",
+                      ownerResponse:
+                        responseNote || "Your property visit has been confirmed.",
+                    })
+                  }
+                >
+                  <Check size={14} />
+                  Accept Visit
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  disabled={busy}
+                  onClick={() =>
+                    handleSave({
+                      status: "Rejected",
+                      ownerResponse:
+                        responseNote || "Sorry, this time slot is not available.",
+                    })
+                  }
+                >
+                  <X size={14} />
+                  Reject Visit
+                </button>
+              </>
+            )}
 
-          {["Accepted", "Visit Scheduled"].includes(item.status) && (
-            <>
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "7px 14px",
-                  borderRadius: 999,
-                  background: "#ecfdf3",
-                  border: "1px solid #a6f4c5",
-                  color: "#027a48",
-                  fontSize: "0.82rem",
-                  fontWeight: 700,
-                }}
-              >
-                <CheckCircle2 size={14} />
-                {item.status === "Visit Scheduled" ? "Visit Scheduled" : "Visit Accepted"}
-              </span>
+            {["Accepted", "Visit Scheduled"].includes(item.status) && (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
                 disabled={busy}
                 onClick={() =>
-                  onUpdateStatus(item._id, {
+                  handleSave({
                     status: "Completed",
                     ownerResponse: responseNote || "Property visit completed. Thank you!",
                   })
                 }
               >
+                <CheckCircle2 size={14} />
                 Mark Completed
               </button>
-            </>
-          )}
-
-          {item.status === "Rejected" && (
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "7px 14px",
-                borderRadius: 999,
-                background: "#fef3f2",
-                border: "1px solid #fecdca",
-                color: "#b42318",
-                fontSize: "0.82rem",
-                fontWeight: 700,
-              }}
-            >
-              <X size={14} />
-              Visit Rejected
-            </span>
-          )}
-
-          {item.status === "Completed" && (
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "7px 14px",
-                borderRadius: 999,
-                background: "#e6f1fa",
-                border: "1px solid #bae6fd",
-                color: "#0369a1",
-                fontSize: "0.82rem",
-                fontWeight: 700,
-              }}
-            >
-              <CheckCircle2 size={14} />
-              Completed
-            </span>
-          )}
-
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            disabled={busy}
-            onClick={() =>
-              onUpdateStatus(item._id, {
-                status: selectedStatus,
-                ownerResponse: responseNote,
-              })
-            }
-          >
-            {busy ? (
-              <Loader2 size={14} className="spin" />
-            ) : (
-              <CheckCircle2 size={14} />
             )}
-            Save Update
-          </button>
+          </div>
+
+          {isDirty ? (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={busy}
+              onClick={() =>
+                handleSave({
+                  status: selectedStatus,
+                  ownerResponse: responseNote,
+                })
+              }
+            >
+              {busy ? (
+                <Loader2 size={14} className="spin" />
+              ) : (
+                <CheckCircle2 size={14} />
+              )}
+              {busy ? "Saving..." : "Save Update"}
+            </button>
+          ) : justSaved ? (
+            <span className="enq-status-pill enq-status-pill--accepted">
+              <CheckCircle2 size={13} />
+              Responded &amp; Saved
+            </span>
+          ) : null}
         </div>
       </div>
     </article>

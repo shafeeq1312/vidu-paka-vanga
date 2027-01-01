@@ -394,36 +394,19 @@ export default function PanoramaViewer({
       )}
 
       {onUploadPanorama && (
-        <div
-          style={{
-            marginTop: 18,
-            padding: '14px 16px',
-            borderRadius: 14,
-            background: '#faf6ef',
-            border: '1px solid #e6ded1',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 8,
-              marginBottom: showInstructions ? 10 : 12,
-            }}
-          >
-            <strong style={{ fontSize: '0.9rem', color: '#2b241d' }}>
+        <div className="m3-pano-upload-box">
+          <div className="m3-pano-upload-head">
+            <strong className="m3-pano-upload-title">
               Add Your Own 360° Room Panorama
             </strong>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ fontSize: '0.78rem', color: '#7a6c5d', fontWeight: 600 }}>
+              <span className="m3-pano-upload-types">
                 JPG · JPEG · PNG · WEBP
               </span>
               <button
                 type="button"
                 className="btn btn-soft btn-sm"
-                style={{ padding: '4px 10px', fontSize: '0.76rem' }}
+                style={{ padding: '4px 11px', fontSize: '0.76rem' }}
                 onClick={() => setShowInstructions((prev) => !prev)}
                 aria-expanded={showInstructions}
               >
@@ -433,15 +416,7 @@ export default function PanoramaViewer({
             </div>
           </div>
           {showInstructions && (
-            <ul
-              style={{
-                margin: '0 0 12px 18px',
-                padding: 0,
-                fontSize: '0.82rem',
-                lineHeight: 1.55,
-                color: '#5c5044',
-              }}
-            >
+            <ul className="m3-pano-upload-guide">
               <li>
                 <strong>Full 360° Sphere:</strong> Upload a <strong>2:1 equirectangular panorama</strong> (e.g., 4096×2048 from a 360° camera or mobile panorama app) for a complete look-around sphere.
               </li>
@@ -453,22 +428,25 @@ export default function PanoramaViewer({
               </li>
             </ul>
           )}
-          <form className="m3-upload-row" style={{ marginTop: 0 }} onSubmit={handleUploadSubmit}>
+          <form className="m3-pano-upload-form" onSubmit={handleUploadSubmit}>
             <input
               type="text"
-              className="input"
-              style={{ maxWidth: 220 }}
+              className="input m3-pano-room-input"
               placeholder="Room label (e.g., Balcony)"
               value={roomName}
               onChange={(e) => setRoomName(e.target.value)}
             />
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-              onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-              style={{ fontSize: '0.84rem' }}
-            />
+            <label className="m3-pano-file-label">
+              <Upload size={14} />
+              <span>{selectedFile ? selectedFile.name : 'Choose 360° Photo'}</span>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                hidden
+              />
+            </label>
             <button
               type="submit"
               className="btn btn-primary btn-sm"

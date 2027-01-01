@@ -19,8 +19,8 @@ const QUICK_DISTRICTS = [
 ];
 
 const HERO_SLIDES = [
-  { src: '/images/login-villa.jpg', alt: 'Luxury glass villa with turquoise plunge pool' },
-  { src: '/images/signup-villa.jpg', alt: 'Modern tropical duplex residence in daylight' },
+  { src: '/images/explore-hero-lux-1.jpg', alt: 'Twilight glass infinity-pool luxury villa with glowing interior' },
+  { src: '/images/explore-hero-lux-2.jpg', alt: 'Mediterranean hillside stone and glass villa at blue hour' },
   { src: '/images/nestview-3d-backdrop.jpg', alt: 'Sunlit 3D isometric courtyard villa' },
 ];
 
@@ -515,12 +515,15 @@ export default function Member3Module({
           ))}
         </div>
         <div className="m3-hero-overlay">
-          <span className="hero-kicker">
+          <span className="hero-kicker m3-hero-kicker">
             <Compass size={13} />
             Tamil Nadu · All 38 Districts
           </span>
-          <h1>Discover Homes, Maps &amp; 360° Tours</h1>
-          <p>
+          <h1 className="m3-hero-title">
+            Discover Homes,{' '}
+            <span className="m3-hero-title-accent">Maps &amp; 360° Tours</span>
+          </h1>
+          <p className="m3-hero-subtitle">
             Search any district or neighborhood across Tamil Nadu for Rent &amp; Sale properties with interactive maps, nearby facilities, 360° room tours, and 3D views.
           </p>
 
@@ -628,14 +631,14 @@ export default function Member3Module({
               <button
                 key={d}
                 type="button"
-                className={`m3-cat-pill ${selectedDistrict === d ? 'active' : ''}`}
+                className={`m3-cat-pill m3-hero-chip ${selectedDistrict === d ? 'active' : ''}`}
                 style={{
                   flexShrink: 0,
-                  background: selectedDistrict === d ? 'linear-gradient(180deg, #0284c7 0%, #0369a1 100%)' : 'rgba(255,255,255,0.18)',
-                  borderColor: selectedDistrict === d ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.34)',
+                  background: selectedDistrict === d ? 'linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%)' : 'rgba(10, 22, 40, 0.56)',
+                  borderColor: selectedDistrict === d ? 'rgba(186, 230, 253, 0.85)' : 'rgba(255, 255, 255, 0.26)',
                   color: '#fff',
-                  backdropFilter: 'blur(12px)',
-                  boxShadow: selectedDistrict === d ? '0 8px 20px rgba(2,132,199,0.36)' : 'none',
+                  backdropFilter: 'blur(14px)',
+                  boxShadow: selectedDistrict === d ? '0 10px 24px rgba(14, 165, 233, 0.42)' : '0 4px 12px rgba(0,0,0,0.18)',
                 }}
                 onClick={() => {
                   setSelectedDistrict(d);

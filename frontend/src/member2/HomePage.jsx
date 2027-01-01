@@ -200,9 +200,11 @@ export default function HomePage() {
     }
     try {
       const data = await apiRequest(`/api/properties/${propertyId}/favourite`, { method: 'POST' });
+      const nextSaved = typeof data.saved === 'boolean' ? data.saved : Boolean(data.isFavourite);
       setHomes((prev) =>
-        prev.map((p) => (p._id === propertyId ? { ...p, isFavourite: data.saved } : p))
+        prev.map((p) => (p._id === propertyId ? { ...p, isFavourite: nextSaved } : p))
       );
+      window.dispatchEvent(new CustomEvent('nestview:saved-changed'));
     } catch (err) {
       setError(err.message);
     }
@@ -635,13 +637,16 @@ export default function HomePage() {
 
                     <button
                       type="button"
-                      onClick={() => handleToggleFav(home._id)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleToggleFav(home._id);
+                      }}
                       aria-label={home.isFavourite ? 'Remove from saved' : 'Save property'}
-                      className={`absolute right-3.5 top-3.5 grid h-9 w-9 place-items-center ${
-                        home.isFavourite ? 'glass-btn-accent !bg-ember/90' : 'glass-btn'
-                      }`}
+                      title={home.isFavourite ? 'Saved — click to remove' : 'Save property'}
+                      className={`card-save-btn ${home.isFavourite ? 'is-saved' : ''}`}
                     >
-                      <Heart size={15} fill={home.isFavourite ? 'currentColor' : 'none'} />
+                      <Heart size={16} fill={home.isFavourite ? 'currentColor' : 'none'} />
                     </button>
                   </div>
 

@@ -31,6 +31,9 @@ import PropertyMap from './PropertyMap.jsx';
 import NearbyPlacesPanel from './NearbyPlacesPanel.jsx';
 import PanoramaViewer from './PanoramaViewer.jsx';
 import Model3DViewer from './Model3DViewer.jsx';
+import EmiAffordabilityCalculator from './EmiAffordabilityCalculator.jsx';
+import FutureValuePredictor from './FutureValuePredictor.jsx';
+import VastuSunlightCompass from './VastuSunlightCompass.jsx';
 
 const OWNER_PROFILES = [
   { name: 'Priya Menon', phone: '+91 98421 45610', email: 'priya.menon@estate360.demo' },
@@ -111,6 +114,12 @@ export default function PropertyLocationDetails({
   const detailsTopRef = useRef(null);
   const { user } = useAuth();
   const userId = user?._id || user?.id || null;
+  const isOwnerOrAdmin = Boolean(
+    user &&
+      (user.role === 'owner' ||
+        user.role === 'admin' ||
+        (property?.ownerId && String(property.ownerId) === String(userId)))
+  );
   const [activeDetailTab, setActiveDetailTab] = useState('overview');
   const [syncedRoomName, setSyncedRoomName] = useState('');
   const [focusedPlace, setFocusedPlace] = useState(null);
@@ -227,49 +236,17 @@ export default function PropertyLocationDetails({
             type="button"
             onClick={handleToggleSave}
             disabled={saving}
-            className="btn btn-sm m3-save-btn"
+            className={`btn btn-sm m3-save-btn ${isSaved ? 'is-saved' : ''}`}
             aria-label={isSaved ? 'Remove from saved' : 'Save property'}
-            style={
-              isSaved
-                ? {
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    background: '#e11d48',
-                    color: '#fff',
-                    border: '1px solid #e11d48',
-                    boxShadow: '0 8px 20px rgba(225, 29, 72, 0.28)',
-                  }
-                : {
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }
-            }
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
           >
             <Heart size={14} fill={isSaved ? 'currentColor' : 'none'} />
             {isSaved ? 'Saved' : 'Save Property'}
           </button>
-          {onDesignProperty && property.listingType === 'sale' && (
-            <button
-              type="button"
-              className="btn btn-soft btn-sm"
-              onClick={() => onDesignProperty(property)}
-            >
-              <Sparkles size={14} />
-              AI Design This Room
-            </button>
-          )}
-          {onEnquireProperty && (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => onEnquireProperty(property)}
-            >
-              <MessageSquare size={14} />
-              Send Enquiry / Book Visit
-            </button>
-          )}
         </div>
       </div>
 
@@ -282,6 +259,13 @@ export default function PropertyLocationDetails({
           { id: 'pano', label: '360° Room Tour' },
           { id: '3d', label: '3D Walkthrough' },
           { id: 'map', label: 'Map & Nearby Places' },
+          { id: 'vastu', label: 'Vastu & Sun' },
+          ...(property.listingType !== 'rent'
+            ? [
+                { id: 'emi', label: 'EMI Calculator' },
+                { id: 'future', label: 'Future Value' },
+              ]
+            : []),
         ].map((item) => (
           <button
             key={item.id}
@@ -297,146 +281,112 @@ export default function PropertyLocationDetails({
         ))}
       </nav>
 
-      {/* TAB 1: Property Overview, Photos, Utilities & Owner Contact */}
+      {/* TAB 1: Editorial 2-Column Overview (matches Home Property Details layout!) */}
       {activeDetailTab === 'overview' && (
-      <section className="m3-card">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: 16,
-            flexWrap: 'wrap',
-            marginBottom: 18,
-          }}
-        >
-          <div>
+      <div className="m3-overview-layout fade-up">
+        {/* LEFT COLUMN: Title, Gallery, Quick Specs, Highlights & Utilities */}
+        <section className="m3-card m3-overview-main">
+          <div style={{ marginBottom: 16 }}>
             <div className="step-label">
               {property.listingType === 'rent' ? 'Property For Rent' : 'Property For Sale'}
+              {property.type ? ` · ${property.type}` : ''}
             </div>
-            <h1 className="step-title" style={{ fontSize: '2.2rem' }}>
+            <h1 className="step-title" style={{ fontSize: 'clamp(1.7rem, 2.8vw, 2.3rem)', marginTop: 4 }}>
               {property.name}
             </h1>
-            <p className="step-desc">
-              <MapPin size={14} style={{ verticalAlign: -2, marginRight: 4 }} />
+            <p className="step-desc" style={{ margin: '6px 0 0' }}>
+              <MapPin size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
               {property.location}
             </p>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <div className="m3-price-label" style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--ink-primary)' }}>
-              {property.priceLabel}
-            </div>
-            <div style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-              {property.type}
-            </div>
-          </div>
-        </div>
 
-        {property.description && (
-          <p style={{ margin: '0 0 18px', color: 'var(--ink-secondary)', fontSize: '0.94rem' }}>
-            {property.description}
-          </p>
-        )}
+          {property.photos && property.photos.length > 0 && (
+            <div className="m3-gallery-mosaic" style={{ marginBottom: 20 }}>
+              <img
+                src={property.photos[0]}
+                alt={`${property.name} main view`}
+                className="m3-gallery-main"
+              />
+              <div className="m3-gallery-side">
+                {(property.photos.slice(1, 3).length > 0
+                  ? property.photos.slice(1, 3)
+                  : [property.photos[0]]
+                ).map((url, idx) => (
+                  <img
+                    key={idx}
+                    src={url}
+                    alt={`${property.name} interior ${idx + 2}`}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
-        {property.bedrooms && (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-              gap: 10,
-              marginBottom: 18,
-            }}
-          >
-            <div className="m3-nearby-item" style={{ padding: '10px 14px' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
-                <BedDouble size={16} style={{ color: '#1d5b8c' }} />
-                <strong>{property.bedrooms} Bedrooms</strong>
-              </span>
-            </div>
-            <div className="m3-nearby-item" style={{ padding: '10px 14px' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
-                <Bath size={16} style={{ color: '#1d5b8c' }} />
-                <strong>{property.bathrooms} Bathrooms</strong>
-              </span>
-            </div>
-            <div className="m3-nearby-item" style={{ padding: '10px 14px' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
-                <Maximize size={16} style={{ color: '#1d5b8c' }} />
-                <strong>{property.areaSqft}</strong>
-              </span>
-            </div>
-            <div className="m3-nearby-item" style={{ padding: '10px 14px' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
-                <Car size={16} style={{ color: '#1d5b8c' }} />
-                <strong>{property.parking}</strong>
-              </span>
-            </div>
-            <div className="m3-nearby-item" style={{ padding: '10px 14px' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
-                <Sparkles size={16} style={{ color: '#1d5b8c' }} />
-                <strong>{property.facing} · {property.furnishing}</strong>
-              </span>
-            </div>
-          </div>
-        )}
-
-        {property.highlights && property.highlights.length > 0 && (
-          <div className="m3-cat-pills" style={{ marginBottom: 18 }}>
-            {property.highlights.map((h) => (
-              <span key={h} className="m3-badge">
-                <CheckCircle2 size={12} />
-                {h}
-              </span>
-            ))}
-          </div>
-        )}
-
-        {property.photos && property.photos.length > 0 && (
-          <div className="m3-gallery-mosaic">
-            <img
-              src={property.photos[0]}
-              alt={`${property.name} main view`}
-              className="m3-gallery-main"
-            />
-            <div className="m3-gallery-side">
-              {(property.photos.slice(1, 3).length > 0
-                ? property.photos.slice(1, 3)
-                : [property.photos[0]]
-              ).map((url, idx) => (
-                <img
-                  key={idx}
-                  src={url}
-                  alt={`${property.name} interior ${idx + 2}`}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Complete House Specifications, Water/Electricity & Owner Contact */}
-        <div
-          className="form-grid-2"
-          style={{
-            gap: 16,
-            marginTop: 22,
-            paddingTop: 20,
-            borderTop: '1px solid var(--border-soft, #e2e8f0)',
-          }}
-        >
-          {/* Utilities & House Specifications */}
-          <div
-            className="m3-info-panel"
-            style={{
-              background: 'rgba(240, 249, 255, 0.72)',
-              border: '1px solid var(--border-soft, #e2e8f0)',
-              borderRadius: 16,
-              padding: 18,
-            }}
-          >
+          {property.bedrooms && (
             <div
               style={{
-                fontSize: '0.76rem',
-                fontWeight: 700,
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                gap: 10,
+                marginBottom: 18,
+              }}
+            >
+              <div className="m3-nearby-item" style={{ padding: '11px 14px' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
+                  <BedDouble size={16} style={{ color: '#1d5b8c' }} />
+                  <strong>{property.bedrooms} Bedrooms</strong>
+                </span>
+              </div>
+              <div className="m3-nearby-item" style={{ padding: '11px 14px' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
+                  <Bath size={16} style={{ color: '#1d5b8c' }} />
+                  <strong>{property.bathrooms} Bathrooms</strong>
+                </span>
+              </div>
+              <div className="m3-nearby-item" style={{ padding: '11px 14px' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
+                  <Maximize size={16} style={{ color: '#1d5b8c' }} />
+                  <strong>{property.areaSqft}</strong>
+                </span>
+              </div>
+              <div className="m3-nearby-item" style={{ padding: '11px 14px' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
+                  <Car size={16} style={{ color: '#1d5b8c' }} />
+                  <strong>{property.parking}</strong>
+                </span>
+              </div>
+              <div className="m3-nearby-item" style={{ padding: '11px 14px' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: '0.84rem' }}>
+                  <Sparkles size={16} style={{ color: '#1d5b8c' }} />
+                  <strong>{property.facing} · {property.furnishing}</strong>
+                </span>
+              </div>
+            </div>
+          )}
+
+          {property.description && (
+            <p style={{ margin: '0 0 16px', color: 'var(--ink-secondary)', fontSize: '0.94rem', lineHeight: 1.6 }}>
+              {property.description}
+            </p>
+          )}
+
+          {property.highlights && property.highlights.length > 0 && (
+            <div className="m3-cat-pills" style={{ marginBottom: 20 }}>
+              {property.highlights.map((h) => (
+                <span key={h} className="m3-badge">
+                  <CheckCircle2 size={12} />
+                  {h}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Utilities & Building Details */}
+          <div className="m3-info-panel" style={{ borderRadius: 16, padding: 18 }}>
+            <div
+              style={{
+                fontSize: '0.74rem',
+                fontWeight: 800,
                 letterSpacing: '0.08em',
                 textTransform: 'uppercase',
                 color: 'var(--ink-primary)',
@@ -445,120 +395,120 @@ export default function PropertyLocationDetails({
             >
               Utilities &amp; Building Details
             </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: '0.85rem' }}>
                 <Droplets size={16} style={{ color: '#2b7a9e', flexShrink: 0, marginTop: 2 }} />
                 <div>
-                  <span style={{ color: 'var(--ink-muted)' }}>Water Availability: </span>
+                  <span style={{ color: 'var(--ink-muted)' }}>Water: </span>
                   <strong>{specs.waterSupply}</strong>
                 </div>
               </div>
-
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: '0.85rem' }}>
                 <Zap size={16} style={{ color: '#c4862b', flexShrink: 0, marginTop: 2 }} />
                 <div>
-                  <span style={{ color: 'var(--ink-muted)' }}>Electricity &amp; Power: </span>
+                  <span style={{ color: 'var(--ink-muted)' }}>Power: </span>
                   <strong>{specs.electricity}</strong>
                 </div>
               </div>
-
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: '0.85rem' }}>
                 <Building2 size={16} style={{ color: '#1d5b8c', flexShrink: 0, marginTop: 2 }} />
                 <div>
-                  <span style={{ color: 'var(--ink-muted)' }}>Floors &amp; Age: </span>
+                  <span style={{ color: 'var(--ink-muted)' }}>Floors: </span>
                   <strong>{specs.floorInfo} · {specs.ageStatus}</strong>
                 </div>
               </div>
-
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: '0.85rem' }}>
                 <ShieldCheck size={16} style={{ color: '#2c6b3f', flexShrink: 0, marginTop: 2 }} />
                 <div>
                   <span style={{ color: 'var(--ink-muted)' }}>
-                    {property.listingType === 'rent' ? 'Rental Terms: ' : 'Approval & Title: '}
+                    {property.listingType === 'rent' ? 'Terms: ' : 'Title: '}
                   </span>
                   <strong>{specs.legalOrTerms}</strong>
                 </div>
               </div>
             </div>
           </div>
+        </section>
 
-          {/* Owner Contact Details */}
-          <div
-            className="m3-info-panel"
-            style={{
-              background: 'rgba(240, 249, 255, 0.72)',
-              border: '1px solid var(--border-soft, #e2e8f0)',
-              borderRadius: 16,
-              padding: 18,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              gap: 12,
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  marginBottom: 12,
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: '0.76rem',
-                    fontWeight: 700,
-                    letterSpacing: '0.08em',
-                    textTransform: 'uppercase',
-                    color: 'var(--ink-primary)',
-                  }}
-                >
-                  Property Owner Contact
-                </span>
-                <span className="m3-badge" style={{ fontSize: '0.72rem', padding: '3px 9px' }}>
-                  Direct Owner
-                </span>
-              </div>
+        {/* RIGHT STICKY COLUMN: Price · Owner Contact · Stacked Action CTAs */}
+        <aside className="m3-card m3-overview-side">
+          <div>
+            <span className="m3-side-price-lbl">
+              {property.listingType === 'rent' ? 'Monthly rent' : 'Sale price'}
+            </span>
+            <div className="m3-price-label m3-side-price-val">
+              {property.priceLabel}
+            </div>
+          </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.88rem' }}>
-                  <User size={15} style={{ color: '#1d5b8c', flexShrink: 0 }} />
-                  <strong>{specs.ownerName}</strong>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.85rem' }}>
-                  <Phone size={15} style={{ color: '#1d5b8c', flexShrink: 0 }} />
-                  <a href={`tel:${specs.ownerPhone.replace(/\s+/g, '')}`} style={{ fontWeight: 600 }}>
-                    {specs.ownerPhone}
-                  </a>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.85rem' }}>
-                  <Mail size={15} style={{ color: '#1d5b8c', flexShrink: 0 }} />
-                  <span>{specs.ownerEmail}</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-                  <Clock size={14} style={{ color: '#1d5b8c', flexShrink: 0 }} />
-                  <span>Visit Hours: {specs.visitingHours}</span>
-                </div>
+          {/* Owner Contact Mini-Card */}
+          <div className="m3-owner-card">
+            <div className="m3-owner-head">
+              <span className="m3-owner-lbl">Owner contact</span>
+              <span className="m3-owner-chip">Direct</span>
+            </div>
+
+            <div className="m3-owner-person">
+              <span className="m3-owner-avatar">
+                {String(specs.ownerName || 'O').trim().charAt(0).toUpperCase()}
+              </span>
+              <div>
+                <strong>{specs.ownerName}</strong>
+                <span>Visit hours: {specs.visitingHours}</span>
               </div>
             </div>
 
-            {onEnquireProperty && (
+            <div className="m3-owner-btns">
+              <a
+                href={`tel:${specs.ownerPhone.replace(/\s+/g, '')}`}
+                className="m3-owner-call-btn"
+              >
+                <Phone size={14} /> Call {specs.ownerPhone}
+              </a>
+              <a
+                href={`mailto:${specs.ownerEmail}`}
+                className="m3-owner-email-btn"
+              >
+                <Mail size={14} /> Email owner
+              </a>
+            </div>
+          </div>
+
+          {/* Stacked Action CTAs */}
+          <div className="m3-side-ctas">
+            <button
+              type="button"
+              className="btn btn-primary m3-side-cta"
+              onClick={() => setActiveDetailTab('3d')}
+            >
+              <Sparkles size={15} />
+              View Map, 360° &amp; 3D
+            </button>
+
+            {onEnquireProperty && !isOwnerOrAdmin && (
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
-                style={{ alignSelf: 'flex-start' }}
+                className="btn btn-secondary m3-side-cta"
                 onClick={() => onEnquireProperty(property)}
               >
-                <MessageSquare size={14} />
-                Contact Owner / Schedule Visit
+                <MessageSquare size={15} />
+                Send Enquiry / Book Visit
+              </button>
+            )}
+
+            {onDesignProperty && property.listingType === 'sale' && (
+              <button
+                type="button"
+                className="m3-side-cta m3-side-cta--ai"
+                onClick={() => onDesignProperty(property)}
+              >
+                <Sparkles size={15} />
+                AI Design This Room
               </button>
             )}
           </div>
-        </div>
-      </section>
+        </aside>
+      </div>
       )}
 
       {/* TAB 2: 360° Interior Panorama Tour (synced with 3D rooms) */}
@@ -602,28 +552,56 @@ export default function PropertyLocationDetails({
         </div>
 
         <div className="m3-grid-2">
-          <PropertyMap
-            property={property}
-            nearbyPlaces={nearbyPlaces}
-            focusedPlace={focusedPlace}
-            radiusKm={radiusKm}
-          />
-          <NearbyPlacesPanel
-            category={nearbyCategory}
-            onCategoryChange={(cat) => {
-              setFocusedPlace(null);
-              onNearbyCategoryChange(cat);
-            }}
-            radiusKm={radiusKm}
-            onRadiusChange={onRadiusChange}
-            places={nearbyPlaces}
-            focusedPlace={focusedPlace}
-            onSelectPlace={(p) => setFocusedPlace(p)}
-            source={nearbySource}
-            loading={loadingNearby}
-          />
+          {(() => {
+            const maxKm = Number(radiusKm) || 5;
+            const strictNearby = (nearbyPlaces || [])
+              .filter((p) => Number.isFinite(Number(p.distanceKm)) && Number(p.distanceKm) <= maxKm)
+              .sort((a, b) => Number(a.distanceKm) - Number(b.distanceKm));
+            return (
+              <>
+                <PropertyMap
+                  property={property}
+                  nearbyPlaces={strictNearby}
+                  focusedPlace={focusedPlace}
+                  radiusKm={radiusKm}
+                />
+                <NearbyPlacesPanel
+                  category={nearbyCategory}
+                  onCategoryChange={(cat) => {
+                    setFocusedPlace(null);
+                    onNearbyCategoryChange(cat);
+                  }}
+                  radiusKm={radiusKm}
+                  onRadiusChange={(km) => {
+                    setFocusedPlace(null);
+                    onRadiusChange(km);
+                  }}
+                  places={strictNearby}
+                  focusedPlace={focusedPlace}
+                  onSelectPlace={(p) => setFocusedPlace(p)}
+                  source={nearbySource}
+                  loading={loadingNearby}
+                />
+              </>
+            );
+          })()}
         </div>
       </section>
+      )}
+
+      {/* TAB 5: Interactive AI Vastu & Sunlight Path Compass */}
+      {activeDetailTab === 'vastu' && (
+        <VastuSunlightCompass property={property} />
+      )}
+
+      {/* TAB 6: EMI Calculator (For Sale properties only) */}
+      {property.listingType !== 'rent' && activeDetailTab === 'emi' && (
+        <EmiAffordabilityCalculator property={property} />
+      )}
+
+      {/* TAB 6: AI 5-Year Future Value Predictor (For Sale properties only) */}
+      {property.listingType !== 'rent' && activeDetailTab === 'future' && (
+        <FutureValuePredictor property={property} nearbyPlaces={nearbyPlaces} />
       )}
     </div>
   );

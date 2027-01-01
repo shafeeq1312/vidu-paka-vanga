@@ -42,7 +42,11 @@ export default function NearbyPlacesPanel({
 }) {
   const activeCat = CATEGORIES.find((c) => c.id === category) || CATEGORIES[0];
   const ActiveIcon = activeCat.icon;
-  const closestDist = places.length > 0 ? Math.min(...places.map((p) => Number(p.distanceKm) || 99)) : null;
+  const maxKm = Number(radiusKm) || 5;
+  const visiblePlaces = places
+    .filter((p) => Number.isFinite(Number(p.distanceKm)) && Number(p.distanceKm) <= maxKm)
+    .sort((a, b) => Number(a.distanceKm) - Number(b.distanceKm));
+  const closestDist = visiblePlaces.length > 0 ? Math.min(...visiblePlaces.map((p) => Number(p.distanceKm) || 99)) : null;
 
   return (
     <div className="space-y-3.5">
@@ -82,7 +86,7 @@ export default function NearbyPlacesPanel({
             <div className="text-[11px] font-semibold text-slate-500">
               {loading
                 ? 'Searching...'
-                : `${places.length} found${closestDist !== null ? ` · Closest ~${closestDist} km` : ''}`}
+                : `${visiblePlaces.length} within ${maxKm} km${closestDist !== null ? ` · Closest ~${closestDist} km` : ''}`}
             </div>
           </div>
         </div>
@@ -120,7 +124,7 @@ export default function NearbyPlacesPanel({
             Scanning {activeCat.full.toLowerCase()} within {radiusKm} km...
           </p>
         </div>
-      ) : places.length === 0 ? (
+      ) : visiblePlaces.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300/80 py-10 text-center">
           <MapPin size={22} className="mx-auto text-slate-400" />
           <p className="mt-2 text-[13px] font-semibold text-slate-500">
@@ -129,7 +133,7 @@ export default function NearbyPlacesPanel({
         </div>
       ) : (
         <div className="m3-nearby-list max-h-[330px] overflow-y-auto pr-1">
-          {places.map((place) => {
+          {visiblePlaces.map((place) => {
             const dist = Number(place.distanceKm) || 0;
             const walkMin = Math.max(2, Math.round(dist * 12));
             const driveMin = place.durationMin || Math.max(2, Math.round(dist * 2.4));

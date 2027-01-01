@@ -90,7 +90,7 @@ export default function Member4Module({
           }}
         >
           <div
-            className="glass-bar"
+            className="glass-bar m4-subtab-bar"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -109,24 +109,7 @@ export default function Member4Module({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                style={{
-                  cursor: 'pointer',
-                  borderRadius: 9999,
-                  padding: '9px 20px',
-                  fontSize: '0.86rem',
-                  fontWeight: 700,
-                  border: 'none',
-                  transition: 'all 180ms ease',
-                  background:
-                    activeTab === tab.id
-                      ? 'linear-gradient(180deg, #0f2942 0%, #1d5b8c 100%)'
-                      : 'transparent',
-                  color: activeTab === tab.id ? '#ffffff' : '#475569',
-                  boxShadow:
-                    activeTab === tab.id
-                      ? '0 8px 20px rgba(15, 41, 66, 0.24)'
-                      : 'none',
-                }}
+                className={`m4-subtab ${activeTab === tab.id ? 'active' : ''}`}
               >
                 {tab.label}
               </button>

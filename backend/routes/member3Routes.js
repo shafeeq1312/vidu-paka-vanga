@@ -1,6 +1,7 @@
 import express from 'express';
 import { createRequire } from 'module';
 import {
+  aiRealEstateChat,
   analyzeLocationMarketCost,
   deletePropertyMedia,
   getAllDistricts,
@@ -13,6 +14,7 @@ import {
   ipLocateEndpoint,
   listPropertiesWithDistance,
   nearbySearchProperties,
+  predictPropertyFutureValue,
   proxyPanoramaImage,
   reverseGeocodeEndpoint,
   searchAnyLocation,
@@ -41,6 +43,8 @@ router.get('/location/reverse', reverseGeocodeEndpoint);
 router.get('/location/ip-locate', ipLocateEndpoint);
 router.get('/location/nearby', getNearbyByCoordinates);
 router.get('/location/market-analysis', analyzeLocationMarketCost);
+router.post('/location/future-value', predictPropertyFutureValue);
+router.post('/ai/chat', aiRealEstateChat);
 router.get('/member3/properties', listPropertiesWithDistance);
 
 // Property Location, Nearby & Media APIs

@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { member3Api } from './member3Api.js';
+import FutureValuePredictor from './FutureValuePredictor.jsx';
 
 export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
   const [open, setOpen] = useState(false);
@@ -173,6 +174,7 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
         <div className="fade-up" style={{ marginTop: 20 }}>
           {/* Step 1: Turn On Current Location OR Choose Any Place */}
           <div
+            className="mca-controls"
             style={{
               display: 'flex',
               flexWrap: 'wrap',
@@ -181,8 +183,6 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
               marginBottom: 18,
               padding: 16,
               borderRadius: 16,
-              background: 'rgba(240, 249, 255, 0.72)',
-              border: '1px solid var(--border-soft, #e2e8f0)',
             }}
           >
             <div>
@@ -338,9 +338,9 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                   }}
                 >
                   {(analysis.intent === 'both' || analysis.intent === 'sale') && (
-                    <div className="m3-nearby-item" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                    <div className="m3-nearby-item mca-metric-card" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                       <span className="step-label">Estimated Sale Cost</span>
-                      <strong style={{ fontSize: '1.35rem', color: '#0f172a' }}>
+                      <strong className="mca-metric-sale" style={{ fontSize: '1.35rem' }}>
                         {analysis.metrics.saleRange}
                       </strong>
                       <span style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
@@ -350,9 +350,9 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                   )}
 
                   {(analysis.intent === 'both' || analysis.intent === 'rent') && (
-                    <div className="m3-nearby-item" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                    <div className="m3-nearby-item mca-metric-card" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                       <span className="step-label">Estimated Monthly Rent</span>
-                      <strong style={{ fontSize: '1.35rem', color: '#1f5a6d' }}>
+                      <strong className="mca-metric-rent" style={{ fontSize: '1.35rem' }}>
                         {analysis.metrics.rentRange}
                       </strong>
                       <span style={{ fontSize: '0.8rem', color: 'var(--ink-secondary)' }}>
@@ -361,9 +361,9 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                     </div>
                   )}
 
-                  <div className="m3-nearby-item" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                  <div className="m3-nearby-item mca-metric-card" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                     <span className="step-label">Market Demand</span>
-                    <strong style={{ fontSize: '0.96rem', color: '#21633a' }}>
+                    <strong className="mca-metric-demand" style={{ fontSize: '0.96rem' }}>
                       {analysis.insights.demandOutlook}
                     </strong>
                     <span className="m3-distance-type">
@@ -377,18 +377,17 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                 </div>
 
                 <div
+                  className="mca-proof-panel"
                   style={{
-                    background: 'rgba(240, 249, 255, 0.72)',
-                    border: '1px solid var(--border-soft, #e2e8f0)',
                     borderRadius: 16,
                     padding: 18,
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: '0.9rem', marginBottom: 10 }}>
-                    <BadgeIndianRupee size={16} style={{ color: '#1d5b8c' }} />
+                  <div className="mca-proof-title" style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: '0.92rem', marginBottom: 10 }}>
+                    <BadgeIndianRupee size={16} className="mca-accent-icon" />
                     Why {analysis.location} Costs This Much (AI + Local Proof)
                   </div>
-                  <ul style={{ margin: '0 0 12px 18px', padding: 0, fontSize: '0.85rem', color: 'var(--ink-secondary)' }}>
+                  <ul className="mca-drivers-list" style={{ margin: '0 0 12px 18px', padding: 0, fontSize: '0.85rem' }}>
                     {analysis.insights.drivers.map((d, i) => (
                       <li key={i} style={{ marginBottom: 5 }}>
                         {d}
@@ -396,13 +395,11 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                     ))}
                   </ul>
                   <div
+                    className="mca-tip-box"
                     style={{
                       padding: '10px 14px',
                       borderRadius: 12,
-                      background: '#f5ede3',
-                      border: '1px solid #e4d4be',
                       fontSize: '0.84rem',
-                      color: '#3a2e22',
                       marginBottom: 16,
                     }}
                   >
@@ -411,19 +408,18 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     {analysis.evidence?.benchmarkListings?.length > 0 && (
-                      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: 14 }}>
-                        <div style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0f2942', marginBottom: 10 }}>
+                      <div className="mca-sub-box" style={{ borderRadius: 14, padding: 14 }}>
+                        <div className="mca-section-head" style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 10 }}>
                           Local Listing Proof ({analysis.evidence.benchmarkListings.length})
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
                           {analysis.evidence.benchmarkListings.map((b, idx) => (
                             <div
                               key={idx}
+                              className="mca-item-card"
                               style={{
                                 padding: '10px 12px',
                                 borderRadius: 10,
-                                background: 'rgba(240, 249, 255, 0.72)',
-                                border: '1px solid #ebe3d6',
                                 display: 'flex',
                                 justifyContent: 'space-between',
                                 alignItems: 'center',
@@ -431,17 +427,17 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                               }}
                             >
                               <div style={{ minWidth: 0 }}>
-                                <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                  <CheckCircle2 size={12} style={{ verticalAlign: -1, marginRight: 5, color: '#21633a' }} />
+                                <div className="mca-item-title" style={{ fontSize: '0.82rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  <CheckCircle2 size={12} style={{ verticalAlign: -1, marginRight: 5, color: '#10b981' }} />
                                   {b.name}
                                 </div>
                                 {(b.area || b.areaSqft) && (
-                                  <div style={{ fontSize: '0.73rem', color: '#7a6c5d', marginTop: 2 }}>
+                                  <div className="mca-item-meta" style={{ fontSize: '0.73rem', marginTop: 2 }}>
                                     {[b.area, b.areaSqft].filter(Boolean).join(' · ')}
                                   </div>
                                 )}
                               </div>
-                              <strong style={{ fontSize: '0.82rem', color: '#0f2942', whiteSpace: 'nowrap' }}>
+                              <strong className="mca-item-price" style={{ fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
                                 {b.priceLabel}
                               </strong>
                             </div>
@@ -451,12 +447,12 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                     )}
 
                     {analysis.evidence?.nearbyProof?.length > 0 && (
-                      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: 14 }}>
+                      <div className="mca-sub-box" style={{ borderRadius: 14, padding: 14 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-                          <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: '#0f2942' }}>
+                          <span className="mca-section-head" style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em' }}>
                             Nearby Connectivity Proof ({analysis.evidence.nearbySource === 'openstreetmap' ? 'Live Map Data' : 'Estimated'})
                           </span>
-                          <span style={{ fontSize: '0.73rem', color: '#7a6c5d' }}>
+                          <span className="mca-item-meta" style={{ fontSize: '0.73rem' }}>
                             Estimated driving distances via OSRM
                           </span>
                         </div>
@@ -472,11 +468,10 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                             return (
                               <div
                                 key={idx}
+                                className="mca-item-card"
                                 style={{
                                   padding: '10px 12px',
                                   borderRadius: 10,
-                                  background: 'rgba(240, 249, 255, 0.72)',
-                                  border: '1px solid #ebe3d6',
                                   display: 'flex',
                                   flexDirection: 'column',
                                   gap: 5,
@@ -496,12 +491,12 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                                   >
                                     {catMeta.label}
                                   </span>
-                                  <strong style={{ fontSize: '0.8rem', color: '#0f172a' }}>
+                                  <strong className="mca-item-price" style={{ fontSize: '0.8rem' }}>
                                     ~{n.distanceKm} km
                                   </strong>
                                 </div>
-                                <div style={{ fontSize: '0.81rem', fontWeight: 600, color: '#2b241d', lineHeight: 1.35 }}>
-                                  <MapPin size={11} style={{ verticalAlign: -1, marginRight: 4, color: '#1d5b8c' }} />
+                                <div className="mca-item-title" style={{ fontSize: '0.81rem', fontWeight: 600, lineHeight: 1.35 }}>
+                                  <MapPin size={11} className="mca-accent-icon" style={{ verticalAlign: -1, marginRight: 4 }} />
                                   {n.name}
                                 </div>
                               </div>
@@ -512,6 +507,9 @@ export default function MarketCostAnalyzer({ district = 'Dindigul' }) {
                     )}
                   </div>
                 </div>
+
+                {/* 5-Year Future Value & Appreciation Predictor */}
+                <FutureValuePredictor analysis={analysis} sqft={sqft} />
               </div>
             )
           )}

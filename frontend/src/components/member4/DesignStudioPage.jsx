@@ -56,19 +56,19 @@ export async function triggerImageDownload(url, filename = 'estate360-design.png
 
 const STUDIO_HERO_SLIDES = [
   {
-    src: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1400&q=85',
-    alt: 'Modern luxury living room interior',
+    src: '/images/studio-hero-lux-1.jpg',
+    alt: 'Twilight luxury living room with fluted walnut walls and brass chandelier',
     tag: 'Living Room',
+  },
+  {
+    src: '/images/studio-hero-lux-2.jpg',
+    alt: 'Ultra-modern dark marble and warm oak luxury kitchen and dining room',
+    tag: 'Kitchen & Dining',
   },
   {
     src: 'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=1400&q=85',
     alt: 'Serene contemporary master bedroom interior',
     tag: 'Master Bedroom',
-  },
-  {
-    src: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1400&q=85',
-    alt: 'Bright minimalist modular kitchen interior',
-    tag: 'Modern Kitchen',
   },
 ];
 
@@ -570,12 +570,15 @@ export default function DesignStudioPage({
         </div>
         <div className="hero-banner-overlay">
           <div>
-            <span className="hero-kicker">
+            <span className="hero-kicker m3-hero-kicker">
               <Sparkles size={13} />
               AI Interior Design Studio · {STUDIO_HERO_SLIDES[heroSlide].tag}
             </span>
-            <h1>Design Your Dream Room</h1>
-            <p>
+            <h1 className="m3-hero-title">
+              Design Your{' '}
+              <span className="m3-hero-title-accent">Dream Room</span>
+            </h1>
+            <p className="m3-hero-subtitle">
               Upload your room photo, choose your favourite style, and see how your room could look before you move in.
             </p>
           </div>

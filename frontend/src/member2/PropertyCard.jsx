@@ -39,14 +39,16 @@ export default function PropertyCard({ property, onToggleFavourite, showStatus =
         {onToggleFavourite && (
           <button
             type="button"
-            onClick={() => onToggleFavourite(property._id)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onToggleFavourite(property._id);
+            }}
             aria-label={property.isFavourite ? 'Remove from saved' : 'Save home'}
             title={property.isFavourite ? 'Remove from saved' : 'Save home'}
-            className={`absolute right-3.5 top-3.5 grid h-9 w-9 cursor-pointer place-items-center transition ${
-              property.isFavourite ? 'glass-btn-accent !bg-ember/90' : 'glass-btn'
-            }`}
+            className={`card-save-btn ${property.isFavourite ? 'is-saved' : ''}`}
           >
-            <Heart size={15} fill={property.isFavourite ? 'currentColor' : 'none'} />
+            <Heart size={16} fill={property.isFavourite ? 'currentColor' : 'none'} />
           </button>
         )}
       </div>
