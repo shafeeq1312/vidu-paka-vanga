@@ -291,7 +291,7 @@ export async function nearbySearchProperties(req, res, next) {
     await ensureTamilNaduSeeded();
     const lat = Number(req.query.lat);
     const lng = Number(req.query.lng);
-    const maxKm = Number(req.query.maxDistanceKm) || 25;
+    const maxKm = Math.max(1, Number(req.query.maxDistanceKm) || 5);
 
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       return res.status(400).json({
@@ -300,7 +300,7 @@ export async function nearbySearchProperties(req, res, next) {
       });
     }
 
-    // MongoDB 2dsphere geo query
+    // MongoDB 2dsphere geo query — strictly within maxKm radius
     const docs = await PropertyMedia.find({
       geoLocation: {
         $nearSphere: {
@@ -308,17 +308,21 @@ export async function nearbySearchProperties(req, res, next) {
           $maxDistance: maxKm * 1000,
         },
       },
-    }).limit(15);
+    }).limit(40);
 
-    const data = docs.map((d) => ({
-      ...serializeProperty(d),
-      distanceFromSearchKm: Number(
-        haversineKm(lat, lng, d.latitude, d.longitude).toFixed(2)
-      ),
-    }));
+    const data = docs
+      .map((d) => ({
+        ...serializeProperty(d),
+        distanceFromSearchKm: Number(
+          haversineKm(lat, lng, d.latitude, d.longitude).toFixed(2)
+        ),
+      }))
+      .filter((p) => Number.isFinite(p.distanceFromSearchKm) && p.distanceFromSearchKm <= maxKm)
+      .sort((a, b) => a.distanceFromSearchKm - b.distanceFromSearchKm);
 
     return res.status(200).json({
       success: true,
+      radiusKm: maxKm,
       count: data.length,
       data,
     });
@@ -1837,5 +1841,85 @@ export async function aiCompareProperties(req, res, next) {
     });
   } catch (error) {
     next(error);
+  }
+}
+
+const TRANSLATION_CACHE = new Map();
+const MAX_CACHE_ENTRIES = 6000;
+
+async function translateSingleText(text, targetLang) {
+  const key = `${targetLang}::${text}`;
+  if (TRANSLATION_CACHE.has(key)) return TRANSLATION_CACHE.get(key);
+
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+      text
+    )}&langpair=en|${encodeURIComponent(targetLang)}`;
+    const resp = await fetch(url, {
+      headers: { 'User-Agent': 'NestView360/1.0' },
+    });
+    if (!resp.ok) return text;
+    const json = await resp.json();
+    const translated = json?.responseData?.translatedText || '';
+    // Ignore quota warning messages returned as text
+    if (
+      !translated ||
+      !translated.trim() ||
+      /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(translated)
+    ) {
+      return text;
+    }
+    const out = translated.trim();
+    if (TRANSLATION_CACHE.size >= MAX_CACHE_ENTRIES) {
+      TRANSLATION_CACHE.clear();
+    }
+    TRANSLATION_CACHE.set(key, out);
+    return out;
+  } catch {
+    return text;
+  }
+}
+
+/**
+ * POST /api/translate
+ * Translates an array of visible UI strings from English to Tamil ('ta') or Hindi ('hi')
+ * with server-side caching so full-page switching is fast & consistent.
+ */
+export async function translateBatchEndpoint(req, res) {
+  try {
+    const targetLang = String(req.body?.targetLang || '').toLowerCase();
+    const texts = Array.isArray(req.body?.texts) ? req.body.texts : [];
+
+    if (!['ta', 'hi'].includes(targetLang) || texts.length === 0) {
+      return res.status(200).json({ success: true, translations: {} });
+    }
+
+    const unique = [
+      ...new Set(
+        texts
+          .map((t) => String(t || '').trim())
+          .filter((t) => t.length >= 2 && t.length <= 400 && /[A-Za-z]/.test(t))
+      ),
+    ].slice(0, 120);
+
+    const translations = {};
+    // Translate in small parallel batches of 10 for speed & stability
+    for (let i = 0; i < unique.length; i += 10) {
+      const batch = unique.slice(i, i + 10);
+      const results = await Promise.all(
+        batch.map((txt) => translateSingleText(txt, targetLang))
+      );
+      batch.forEach((txt, idx) => {
+        translations[txt] = results[idx];
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      targetLang,
+      translations,
+    });
+  } catch {
+    return res.status(200).json({ success: true, translations: {} });
   }
 }

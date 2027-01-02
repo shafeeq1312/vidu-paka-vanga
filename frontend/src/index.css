@@ -1765,6 +1765,7 @@ button[type='submit']:not(:disabled):hover {
 /* Iridescent glowing hairline beneath floating navbar */
 header .glass-bar {
   position: relative;
+  overflow: visible !important;
 }
 
 header .glass-bar::after {
@@ -5338,13 +5339,124 @@ html.dark .vastu-check-row p {
 }
 
 /* 360° Room Panorama Thumbnails & Upload Panel (Light & OLED Black/Gold) */
+.m3-pano-strip--pills {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-top: 10px !important;
+}
+
+.m3-pano-pill {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  width: auto !important;
+  white-space: nowrap !important;
+}
+
+.m3-pano-pill:hover {
+  transform: translateY(-1px);
+}
+
+.m3-pano-pill.active {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb) !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+html.dark .m3-pano-pill.active {
+  background: linear-gradient(135deg, #f5b942, #d97706) !important;
+  border-color: #f5b942 !important;
+  color: #09090b !important;
+}
+
+html.dark .m3-pano-pill.active span,
+html.dark .m3-pano-pill.active svg {
+  color: #09090b !important;
+}
+
+@media (max-width: 980px) {
+  .m3-pano-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .m3-pano-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+}
+
 .m3-pano-thumb {
-  border-radius: 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  text-align: left !important;
+  border-radius: 16px !important;
   overflow: hidden !important;
   border: 1.5px solid #e2e8f0 !important;
   background: #ffffff !important;
   color: #0f172a !important;
-  transition: all 0.2s ease !important;
+  cursor: pointer !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.m3-pano-thumb:hover {
+  transform: translateY(-2px);
+}
+
+.m3-pano-thumb-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #0f172a;
+}
+
+.m3-pano-thumb-media img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+  transition: transform 0.35s ease;
+}
+
+.m3-pano-thumb:hover .m3-pano-thumb-media img {
+  transform: scale(1.05);
+}
+
+.m3-pano-group-chip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc !important;
+  backdrop-filter: blur(8px);
+}
+
+.m3-pano-thumb-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.m3-pano-thumb-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .m3-pano-thumb.active {
@@ -6513,4 +6625,48 @@ html.dark .m3-filter-footer {
   .m3-filter-row-2 {
     grid-template-columns: 1fr;
   }
+}
+
+/* =====================================================================
+   GLOBAL LANGUAGE SWITCHER & TAMIL / HINDI READABILITY POLISH
+   ===================================================================== */
+.nav-lang-menu {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+html.dark .nav-lang-menu {
+  background: rgba(10, 10, 14, 0.96);
+  border-color: rgba(245, 185, 66, 0.34);
+}
+.nav-lang-item {
+  color: #0f172a;
+}
+.nav-lang-item:hover {
+  background: rgba(14, 165, 233, 0.1);
+}
+.nav-lang-item.is-active {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+}
+html.dark .nav-lang-item {
+  color: #f8fafc;
+}
+html.dark .nav-lang-item:hover {
+  background: rgba(245, 185, 66, 0.12);
+}
+html.dark .nav-lang-item.is-active {
+  background: linear-gradient(135deg, #f5b942, #d97706);
+  color: #09090b;
+}
+html[lang='ta'],
+html[lang='hi'] {
+  line-height: 1.55;
+}
+html[lang='ta'] button,
+html[lang='ta'] a,
+html[lang='hi'] button,
+html[lang='hi'] a {
+  line-height: 1.35;
 }

@@ -3,6 +3,7 @@ import { createRequire } from 'module';
 import {
   aiCompareProperties,
   aiRealEstateChat,
+  translateBatchEndpoint,
   analyzeLocationMarketCost,
   deletePropertyMedia,
   getAllDistricts,
@@ -47,6 +48,7 @@ router.get('/location/market-analysis', analyzeLocationMarketCost);
 router.post('/location/future-value', predictPropertyFutureValue);
 router.post('/ai/chat', aiRealEstateChat);
 router.post('/ai/compare', aiCompareProperties);
+router.post('/translate', translateBatchEndpoint);
 router.get('/member3/properties', listPropertiesWithDistance);
 
 // Property Location, Nearby & Media APIs

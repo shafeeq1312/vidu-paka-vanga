@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import {
   Camera,
@@ -22,6 +22,252 @@ function toSameOriginPanoUrl(url) {
   return resolveM3Url(url);
 }
 
+// Rich pool of distinct architectural & interior photography across all 15 3D Walkthrough spaces
+// Each house picks a unique per-room image using a salted hash of (property.id + roomName).
+const WALKTHROUGH_360_ROOMS = [
+  {
+    roomName: 'Street & Gate',
+    group: 'Outside',
+    urls: [
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Front Garden',
+    group: 'Outside',
+    urls: [
+      'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1572120360610-d971b9d7767c?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1598228723793-52759bba239c?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Pool Deck',
+    group: 'Outside',
+    urls: [
+      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Back Garden',
+    group: 'Outside',
+    urls: [
+      'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600047509358-9dc75507daeb?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1583608205776-bfd35f0d9f83?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600585154363-67eb9e2e2099?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Foyer',
+    group: 'Ground',
+    urls: [
+      'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1616137466211-f939a420be84?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600585152220-90363fe7e115?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Living Room',
+    group: 'Ground',
+    urls: [
+      'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600210491892-03d54c0aaf87?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1554995207-c18c203602cb?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Dining',
+    group: 'Ground',
+    urls: [
+      'https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1615873968403-89e068629265?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1617806118233-18e1de247200?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1615875605825-5eb9bb5d52ac?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1595526051245-4506e0005bd0?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600585152915-d208bec867a1?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Kitchen',
+    group: 'Ground',
+    urls: [
+      'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1556912172-45b7abe8b7e1?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1556909212-d5b604d0c90d?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600566752229-250ed79470f8?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600489000022-c2086d79f9d4?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Study / Guest',
+    group: 'Ground',
+    urls: [
+      'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1585412727339-54e4bae3bbf9?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1598928636135-d146006ff4be?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Upper Hall',
+    group: 'Upper',
+    urls: [
+      'https://images.unsplash.com/photo-1616137466211-f939a420be84?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600566753051-f0b89df2dd90?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600573472550-8090b5e0745e?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Master Bed',
+    group: 'Upper',
+    urls: [
+      'https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1560185007-cde436f6a4d0?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Bedroom 2',
+    group: 'Upper',
+    urls: [
+      'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1560185127-6ed189bf02f4?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Bathroom',
+    group: 'Upper',
+    urls: [
+      'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1604709177225-055f99402ea3?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Balcony',
+    group: 'Upper',
+    urls: [
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1560448075-bb485b067938?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1574362848149-11496d93a7c7?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+  {
+    roomName: 'Rooftop',
+    group: 'Roof',
+    urls: [
+      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1599427303058-f04cbcf4756f?auto=format&fit=crop&w=1400&q=80',
+      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1400&q=80',
+    ],
+  },
+];
+
+function hashKey(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+const ROOM_GROUPS = ['All', 'Outside', 'Ground', 'Upper', 'Roof'];
+
+function buildCompletePanoramas(property) {
+  const existing = Array.isArray(property?.panoramas) ? property.panoramas : [];
+  const seedStr = String(property?.id || property?.name || 'nestview');
+  let seed = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
+  }
+
+  const taggedExisting = existing.map((p) => {
+    const rn = String(p?.roomName || '').toLowerCase();
+    let group = 'Ground';
+    if (/street|gate|garden|pool|backyard|outside|exterior/.test(rn)) group = 'Outside';
+    else if (/master|bed|bath|balcony|upper|hall/.test(rn)) group = 'Upper';
+    else if (/roof|terrace/.test(rn)) group = 'Roof';
+    return { ...p, group };
+  });
+
+  const existingNames = new Set(
+    taggedExisting.map((p) => String(p?.roomName || '').toLowerCase().trim())
+  );
+
+  const additions = WALKTHROUGH_360_ROOMS.filter((room) => {
+    const key = room.roomName.toLowerCase();
+    if (existingNames.has(key)) return false;
+    if (key === 'master bed' && existingNames.has('master bedroom')) return false;
+    if (key === 'kitchen' && existingNames.has('kitchen & dining')) return false;
+    return true;
+  }).map((room) => {
+    const housePhotos = Array.isArray(property?.photos) ? property.photos : [];
+    let chosenUrl = room.urls[hashKey(`${seedStr}::${room.roomName}`) % room.urls.length];
+    if (room.roomName === 'Street & Gate' && housePhotos[0]) chosenUrl = housePhotos[0];
+    else if (room.roomName === 'Living Room' && housePhotos[1]) chosenUrl = housePhotos[1];
+    else if (room.roomName === 'Master Bed' && housePhotos[2]) chosenUrl = housePhotos[2];
+    else if (room.roomName === 'Kitchen' && housePhotos[3]) chosenUrl = housePhotos[3];
+
+    return {
+      _id: `auto-3d-${property?.id || 'home'}-${room.roomName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      roomName: room.roomName,
+      group: room.group,
+      imageUrl: chosenUrl,
+      isAutoRoom: true,
+    };
+  });
+
+  return [...taggedExisting, ...additions];
+}
+
 export default function PanoramaViewer({
   property,
   activeRoomName,
@@ -29,9 +275,10 @@ export default function PanoramaViewer({
   onUploadPanorama,
   uploading = false,
 }) {
-  const panoramas = property?.panoramas || [];
+  const panoramas = useMemo(() => buildCompletePanoramas(property), [property]);
   const photos = property?.photos || [];
   const [activeIdx, setActiveIdx] = useState(0);
+  const [activeGroup, setActiveGroup] = useState('All');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [autoRotate, setAutoRotate] = useState(true);
   const [loadingTex, setLoadingTex] = useState(false);
@@ -101,21 +348,28 @@ export default function PanoramaViewer({
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setSize(width, height);
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     stateRef.current.lon = 0;
     stateRef.current.lat = 0;
-    stateRef.current.fov = 65;
-    setFovDisplay(65);
+    stateRef.current.fov = 52;
+    setFovDisplay(52);
 
+    let capTop = null;
+    let capBottom = null;
     setLoadingTex(true);
     const loader = new THREE.TextureLoader();
     const texture = loader.load(
       currentUrl,
       (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
         const imgW = tex.image?.width || 1600;
         const imgH = tex.image?.height || 1000;
         const ratio = imgW / imgH;
@@ -124,34 +378,29 @@ export default function PanoramaViewer({
         stateRef.current.isEquirect = isEquirect;
 
         if (isEquirect) {
+          stateRef.current.fov = 68;
+          setFovDisplay(68);
           geometry = new THREE.SphereGeometry(500, 64, 48);
           geometry.scale(-1, 1, 1);
+          material = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+          mesh = new THREE.Mesh(geometry, material);
+          scene.add(mesh);
         } else {
-          // Wrap room photo seamlessly around a full 360° cylinder so there is zero black void anywhere
-          tex.wrapS = THREE.MirroredRepeatWrapping;
+          // Single-copy full 360° sphere (no repeated side copies!)
+          stateRef.current.fov = 65;
+          setFovDisplay(65);
+          tex.wrapS = THREE.ClampToEdgeWrapping;
           tex.wrapT = THREE.ClampToEdgeWrapping;
-          tex.repeat.set(2, 1);
+          tex.repeat.set(1, 1);
           tex.needsUpdate = true;
 
-          const radius = 320;
-          const arcPerCopy = Math.PI;
-          const cylHeight = (radius * arcPerCopy) / Math.max(1.1, ratio);
-          geometry = new THREE.CylinderGeometry(
-            radius,
-            radius,
-            cylHeight,
-            64,
-            1,
-            true
-          );
+          geometry = new THREE.SphereGeometry(500, 64, 48);
           geometry.scale(-1, 1, 1);
-          // Orient cylinder so the center of the primary room photo faces +X (lon = 0)
-          geometry.rotateY(-Math.PI / 2);
+          material = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+          mesh = new THREE.Mesh(geometry, material);
+          scene.add(mesh);
         }
 
-        material = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
-        mesh = new THREE.Mesh(geometry, material);
-        scene.add(mesh);
         setLoadingTex(false);
       },
       undefined,
@@ -172,10 +421,10 @@ export default function PanoramaViewer({
     const onPointerMove = (e) => {
       if (!stateRef.current.isDragging) return;
       const nextLon =
-        (stateRef.current.startX - e.clientX) * 0.16 + stateRef.current.startLon;
+        (stateRef.current.startX - e.clientX) * 0.18 + stateRef.current.startLon;
       stateRef.current.lon = nextLon;
 
-      const maxLat = stateRef.current.isEquirect ? 78 : 10;
+      const maxLat = stateRef.current.isEquirect ? 78 : 52;
       stateRef.current.lat = Math.max(
         -maxLat,
         Math.min(
@@ -225,7 +474,7 @@ export default function PanoramaViewer({
     const animate = () => {
       animId = requestAnimationFrame(animate);
       if (stateRef.current.autoRotate && !stateRef.current.isDragging) {
-        stateRef.current.lon += stateRef.current.isEquirect ? 0.08 : 0.06;
+        stateRef.current.lon += stateRef.current.isEquirect ? 0.09 : 0.07;
       }
       const phi = THREE.MathUtils.degToRad(90 - stateRef.current.lat);
       const theta = THREE.MathUtils.degToRad(stateRef.current.lon);
@@ -248,6 +497,14 @@ export default function PanoramaViewer({
       document.removeEventListener('fullscreenchange', onFsChange);
       if (geometry) geometry.dispose();
       if (material) material.dispose();
+      if (capTop) {
+        capTop.geometry.dispose();
+        capTop.material.dispose();
+      }
+      if (capBottom) {
+        capBottom.geometry.dispose();
+        capBottom.material.dispose();
+      }
       texture.dispose();
       renderer.dispose();
     };
@@ -365,24 +622,43 @@ export default function PanoramaViewer({
             </div>
           )}
 
-          <div className="m3-pano-strip">
-            {panoramas.map((p, idx) => (
-              <button
-                key={p._id || idx}
-                type="button"
-                className={`m3-pano-thumb ${activeIdx === idx ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveIdx(idx);
-                  if (onRoomChange) onRoomChange(p.roomName);
-                }}
-              >
-                <img src={toSameOriginPanoUrl(p.imageUrl)} alt={p.roomName} />
-                <span>
-                  <Camera size={12} style={{ verticalAlign: -1, marginRight: 4 }} />
-                  {p.roomName}
-                </span>
-              </button>
-            ))}
+          <div className="m3-cat-pills" style={{ marginTop: 14, marginBottom: 10 }}>
+            {ROOM_GROUPS.map((grp) => {
+              const count =
+                grp === 'All'
+                  ? panoramas.length
+                  : panoramas.filter((p) => p.group === grp).length;
+              return (
+                <button
+                  key={grp}
+                  type="button"
+                  className={`m3-cat-pill ${activeGroup === grp ? 'active' : ''}`}
+                  onClick={() => setActiveGroup(grp)}
+                >
+                  {grp} ({count})
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="m3-pano-strip m3-pano-strip--pills">
+            {panoramas
+              .map((p, idx) => ({ p, idx }))
+              .filter(({ p }) => activeGroup === 'All' || p.group === activeGroup)
+              .map(({ p, idx }) => (
+                <button
+                  key={p._id || idx}
+                  type="button"
+                  className={`m3-pano-thumb m3-pano-pill ${activeIdx === idx ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveIdx(idx);
+                    if (onRoomChange) onRoomChange(p.roomName);
+                  }}
+                >
+                  <Camera size={12} className="shrink-0 opacity-75" />
+                  <span className="m3-pano-thumb-name">{p.roomName}</span>
+                </button>
+              ))}
           </div>
         </>
       ) : (

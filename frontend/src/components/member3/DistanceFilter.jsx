@@ -709,6 +709,13 @@ export default function DistanceFilter({
                       <span className="truncate">{prop.location}</span>
                     </div>
 
+                    {Number.isFinite(Number(prop.distanceFromSearchKm)) && (
+                      <div className="inline-flex w-fit items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-700 border border-emerald-200/80">
+                        <MapPin size={11} />
+                        {Number(prop.distanceFromSearchKm).toFixed(2)} km from your live location
+                      </div>
+                    )}
+
                     {prop.nearestFacility && (
                       <div className="text-[12px] font-semibold text-sky-mid">
                         Nearest: {prop.nearestFacility.name} (~{prop.nearestFacility.distanceKm} km)

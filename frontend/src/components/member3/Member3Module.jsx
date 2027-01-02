@@ -240,30 +240,46 @@ export default function Member3Module({
             const { latitude, longitude } = pos.coords;
             const [res, nearRes] = await Promise.all([
               member3Api.reverseGeocode(latitude, longitude),
-              member3Api.searchNearbyPropertiesByCoords(latitude, longitude, 40, 'all').catch(() => null),
+              member3Api.searchNearbyPropertiesByCoords(latitude, longitude, 5, 'all').catch(() => null),
             ]);
-            const detectedDistrict = res?.district || nearRes?.data?.[0]?.district || 'Dindigul';
+            const nearbyList = (nearRes?.data || [])
+              .filter(
+                (p) =>
+                  Number.isFinite(Number(p.distanceFromSearchKm)) &&
+                  Number(p.distanceFromSearchKm) <= 5
+              )
+              .sort((a, b) => Number(a.distanceFromSearchKm) - Number(b.distanceFromSearchKm));
+
+            const detectedDistrict = res?.district || nearbyList[0]?.district || 'Dindigul';
             const detectedLocality = res?.locality || '';
             const label =
               detectedLocality && detectedLocality.toLowerCase() !== detectedDistrict.toLowerCase()
                 ? `${detectedLocality}, ${detectedDistrict}`
                 : detectedDistrict;
 
+            userTypingRef.current = false;
+            setShowSuggestions(false);
             setSearchQuery(label);
             setListingType('all');
-            if (nearRes?.data?.length > 0) {
-              skipNextDistrictLoadRef.current = true;
-              setProperties(nearRes.data);
-            }
+            setMaxDistanceKm(5);
+            skipNextDistrictLoadRef.current = true;
+            setProperties(nearbyList);
             setSelectedDistrict(detectedDistrict);
             setSelectedArea('');
             setActiveSection('listings');
 
             if (!auto) {
-              notify(
-                `Showing nearest Rent & Sale homes to your live location (${label}).`,
-                'success'
-              );
+              if (nearbyList.length > 0) {
+                notify(
+                  `Found ${nearbyList.length} live propert${nearbyList.length === 1 ? 'y' : 'ies'} within 5 km of your location (${label}).`,
+                  'success'
+                );
+              } else {
+                notify(
+                  `No properties found within 5 km of your live location (${label}). Try increasing Max Distance in Filters or searching a nearby town.`,
+                  'info'
+                );
+              }
               scrollToResults();
             }
           } catch {
@@ -279,7 +295,7 @@ export default function Member3Module({
           }
           await fallbackToIp(err?.code === 1 ? 'denied' : 'unavailable');
         },
-        { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
       );
     },
     []

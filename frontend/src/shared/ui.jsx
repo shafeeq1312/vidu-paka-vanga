@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, useLocation, useNavigate } from 'react-router-
 import { AlertCircle, Building2, CheckCircle2, Compass, Heart, Home, Info, LogOut, Menu, MessageSquare, Moon, Plus, Search, ShieldCheck, Sparkles, Sun, X } from 'lucide-react';
 import { useAuth } from './AuthContext';
 import { useTheme } from './ThemeContext';
+import { getMediaUrl } from './api';
 
 export function Loading({ label = 'Loading' }) {
   return (
@@ -185,9 +186,23 @@ export function Header() {
                 to="/profile"
                 title={user.name}
                 aria-label={`Profile: ${user.name}`}
-                className="nav-avatar-btn relative inline-grid h-9 w-9 shrink-0 place-items-center rounded-full text-[13.5px] font-extrabold uppercase tracking-wide transition hover:scale-105 active:scale-95"
+                className="nav-avatar-btn relative inline-grid h-9 w-9 shrink-0 place-items-center overflow-visible rounded-full text-[13.5px] font-extrabold uppercase tracking-wide transition hover:scale-105 active:scale-95"
               >
-                <span>{String(user.name || 'U').trim().charAt(0).toUpperCase()}</span>
+                {user.avatarUrl ? (
+                  <img
+                    src={getMediaUrl(user.avatarUrl)}
+                    alt={user.name}
+                    className="h-full w-full rounded-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      const fallback = e.currentTarget.nextElementSibling;
+                      if (fallback) fallback.style.display = 'inline';
+                    }}
+                  />
+                ) : null}
+                <span style={{ display: user.avatarUrl ? 'none' : 'inline' }}>
+                  {String(user.name || 'U').trim().charAt(0).toUpperCase()}
+                </span>
                 {unreadNotifications > 0 && (
                   <span className="absolute -right-1 -top-1 grid h-4 min-w-[16px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white/80">
                     {unreadNotifications}

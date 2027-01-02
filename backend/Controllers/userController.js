@@ -37,6 +37,27 @@ const updateMe = async (req, res, next) => {
     if (req.body.bio !== undefined) {
       updates.bio = String(req.body.bio).trim().slice(0, 400);
     }
+    if (req.body.alternatePhone !== undefined) {
+      updates.alternatePhone = String(req.body.alternatePhone).trim().slice(0, 25);
+    }
+    if (req.body.city !== undefined) {
+      updates.city = String(req.body.city).trim().slice(0, 80);
+    }
+    if (req.body.address !== undefined) {
+      updates.address = String(req.body.address).trim().slice(0, 240);
+    }
+    if (req.body.occupation !== undefined) {
+      updates.occupation = String(req.body.occupation).trim().slice(0, 100);
+    }
+    if (req.body.dateOfBirth !== undefined) {
+      updates.dateOfBirth = String(req.body.dateOfBirth).trim().slice(0, 20);
+    }
+    if (req.body.preferredLanguage !== undefined) {
+      updates.preferredLanguage = String(req.body.preferredLanguage).trim().slice(0, 40) || 'English';
+    }
+    if (req.body.preferredBudget !== undefined) {
+      updates.preferredBudget = String(req.body.preferredBudget).trim().slice(0, 80);
+    }
     // Account role is locked after registration and cannot be changed via profile update
     if (req.file) {
       updates.avatarUrl = toPublicUploadUrl(req.file.filename);
